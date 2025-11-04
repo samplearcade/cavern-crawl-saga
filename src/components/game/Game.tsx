@@ -21,7 +21,7 @@ import { toast } from 'sonner';
 export const Game = () => {
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
-    const grid = generateCave();
+    const grid = generateCave(1);
     const monsters = generateMonsters(1, grid);
     const visibleGrid = updateVisibility(grid, player.position);
     
@@ -111,7 +111,7 @@ export const Game = () => {
         toast.success(`Depth ${newDepth} - Danger increases!`);
 
         // Generate new level
-        const newLevelGrid = generateCave();
+        const newLevelGrid = generateCave(newDepth);
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
         const newPlayer = { ...updatedPlayer, position: { x: 10, y: 10 } };
         const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position);
@@ -185,7 +185,7 @@ export const Game = () => {
 
   const handleRestart = () => {
     const player = createInitialPlayer();
-    const grid = generateCave();
+    const grid = generateCave(1);
     const monsters = generateMonsters(1, grid);
     const visibleGrid = updateVisibility(grid, player.position);
     
@@ -252,8 +252,8 @@ export const Game = () => {
 
   return (
     <div className="min-h-screen bg-background p-4">
-      <div className="max-w-7xl mx-auto space-y-4">
-        <header className="text-center">
+      <div className="max-w-7xl mx-auto">
+        <header className="text-center mb-4">
           <h1 className="text-4xl font-bold pixel-text text-primary mb-2 glow-torch">
             CAVE DELVER
           </h1>
@@ -262,43 +262,50 @@ export const Game = () => {
           </p>
         </header>
 
-        <div className="grid lg:grid-cols-[1fr_300px] gap-4">
-          <div className="space-y-4">
-            <div className="flex justify-center">
-              <GameGrid gameState={gameState} />
-            </div>
-            
-            <MessageLog messages={messages} />
-          </div>
-
-          <div className="space-y-4">
+        <div className="relative flex justify-center">
+          {/* Game Grid */}
+          <GameGrid gameState={gameState} />
+          
+          {/* Stats Overlay - Top Left */}
+          <div className="absolute top-4 left-4 z-10">
             <GameStats
               player={gameState.player}
               depth={gameState.depth}
               turn={gameState.turn}
             />
-            
+          </div>
+
+          {/* Controls Overlay - Bottom Right */}
+          <div className="absolute bottom-4 right-4 z-10">
             <GameControls
               onMove={handleMove}
               onDescend={handleDescend}
               canDescend={canDescend}
               gameOver={gameState.gameOver}
             />
+          </div>
 
-            {gameState.gameOver && (
-              <div className="bg-destructive/20 border-2 border-destructive rounded-sm p-4 text-center space-y-3">
-                <div className="text-xl font-bold pixel-text text-destructive">
+          {/* Message Log Overlay - Bottom Left */}
+          <div className="absolute bottom-4 left-4 z-10">
+            <MessageLog messages={messages} />
+          </div>
+
+          {/* Game Over Overlay - Center */}
+          {gameState.gameOver && (
+            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20">
+              <div className="bg-destructive/90 border-2 border-destructive rounded-sm p-6 text-center space-y-3 backdrop-blur-sm">
+                <div className="text-3xl font-bold pixel-text text-white">
                   GAME OVER
                 </div>
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm text-white/90">
                   You reached depth {gameState.depth} and level {gameState.player.level}
                 </div>
                 <Button onClick={handleRestart} className="w-full" variant="destructive">
                   Restart Adventure
                 </Button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

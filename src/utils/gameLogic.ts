@@ -17,7 +17,42 @@ export const createInitialPlayer = (): Player => ({
   color: 'hsl(var(--player))',
 });
 
-export const generateCave = (): Cell[][] => {
+// Flood fill to find all reachable tiles from start position
+const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
+  const reachable: Position[] = [];
+  const visited = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(false));
+  const queue: Position[] = [start];
+  visited[start.y][start.x] = true;
+
+  while (queue.length > 0) {
+    const pos = queue.shift()!;
+    reachable.push(pos);
+
+    // Check all 4 directions
+    const directions = [
+      { x: pos.x + 1, y: pos.y },
+      { x: pos.x - 1, y: pos.y },
+      { x: pos.x, y: pos.y + 1 },
+      { x: pos.x, y: pos.y - 1 },
+    ];
+
+    for (const dir of directions) {
+      if (
+        dir.x >= 0 && dir.x < GRID_SIZE &&
+        dir.y >= 0 && dir.y < GRID_SIZE &&
+        !visited[dir.y][dir.x] &&
+        grid[dir.y][dir.x].type === 'floor'
+      ) {
+        visited[dir.y][dir.x] = true;
+        queue.push(dir);
+      }
+    }
+  }
+
+  return reachable;
+};
+
+export const generateCave = (depth: number = 1): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
       type: 'wall' as const,
@@ -26,13 +61,17 @@ export const generateCave = (): Cell[][] => {
     }))
   );
 
+  // Make caves more open at deeper levels
+  const openness = Math.min(0.35 + (depth * 0.02), 0.55);
+  
   // Cellular automata cave generation
   const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
-    Array(GRID_SIZE).fill(null).map(() => Math.random() > 0.45)
+    Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
   );
 
-  // Apply cellular automata rules
-  for (let i = 0; i < 4; i++) {
+  // Apply cellular automata rules (fewer iterations for more openness)
+  const iterations = Math.max(3 - Math.floor(depth / 3), 2);
+  for (let i = 0; i < iterations; i++) {
     const newGrid = randomGrid.map((row, y) =>
       row.map((_, x) => {
         const neighbors = countNeighbors(randomGrid, x, y);
@@ -49,20 +88,27 @@ export const generateCave = (): Cell[][] => {
     });
   });
 
-  // Ensure center is floor
+  // Ensure center area is floor (player spawn)
   for (let y = 8; y < 12; y++) {
     for (let x = 8; x < 12; x++) {
       grid[y][x].type = 'floor';
     }
   }
 
-  // Add stairs down in a random floor tile
-  const floorTiles = grid.flatMap((row, y) =>
-    row.map((cell, x) => (cell.type === 'floor' ? { x, y } : null))
-  ).filter(Boolean) as Position[];
+  // Get all reachable tiles from center
+  const reachableTiles = getReachableTiles(grid, { x: 10, y: 10 });
   
-  if (floorTiles.length > 0) {
-    const stairPos = floorTiles[Math.floor(Math.random() * floorTiles.length)];
+  // Place stairs in a reachable tile far from center
+  const farTiles = reachableTiles.filter(pos => {
+    const dist = Math.sqrt(Math.pow(pos.x - 10, 2) + Math.pow(pos.y - 10, 2));
+    return dist > 5;
+  });
+  
+  if (farTiles.length > 0) {
+    const stairPos = farTiles[Math.floor(Math.random() * farTiles.length)];
+    grid[stairPos.y][stairPos.x].type = 'stairs';
+  } else if (reachableTiles.length > 0) {
+    const stairPos = reachableTiles[Math.floor(Math.random() * reachableTiles.length)];
     grid[stairPos.y][stairPos.x].type = 'stairs';
   }
 
@@ -90,9 +136,14 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
   const monsterCount = Math.min(3 + depth, 10);
   const monsters: Monster[] = [];
   
-  const floorTiles = grid.flatMap((row, y) =>
-    row.map((cell, x) => (cell.type === 'floor' ? { x, y } : null))
-  ).filter(Boolean) as Position[];
+  // Get only reachable floor tiles
+  const reachableTiles = getReachableTiles(grid, { x: 10, y: 10 });
+  
+  // Filter out tiles too close to player spawn
+  const validTiles = reachableTiles.filter(pos => {
+    const dist = Math.abs(pos.x - 10) + Math.abs(pos.y - 10);
+    return dist > 4;
+  });
 
   const monsterTypes: Array<{ type: Monster['type']; minDepth: number; hp: number; attack: number; defense: number; xp: number; color: string; symbol: string }> = [
     { type: 'goblin', minDepth: 1, hp: 8, attack: 3, defense: 1, xp: 5, color: 'hsl(var(--monster-weak))', symbol: 'g' },
@@ -103,15 +154,10 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
 
   const availableTypes = monsterTypes.filter(m => depth >= m.minDepth);
 
-  for (let i = 0; i < monsterCount && floorTiles.length > 0; i++) {
-    const posIndex = Math.floor(Math.random() * floorTiles.length);
-    const position = floorTiles[posIndex];
-    floorTiles.splice(posIndex, 1);
-
-    // Skip if too close to center (player spawn)
-    if (Math.abs(position.x - 10) < 3 && Math.abs(position.y - 10) < 3) {
-      continue;
-    }
+  for (let i = 0; i < monsterCount && validTiles.length > 0; i++) {
+    const posIndex = Math.floor(Math.random() * validTiles.length);
+    const position = validTiles[posIndex];
+    validTiles.splice(posIndex, 1);
 
     const monsterType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
     
