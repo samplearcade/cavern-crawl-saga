@@ -104,6 +104,28 @@ export const Game = () => {
       const updatedPlayer = { ...prev.player, position: newPos };
       const updatedGrid = updateVisibility(prev.grid, newPos);
       
+      // Check if stepped on stairs - auto descend
+      if (prev.grid[newPos.y][newPos.x].type === 'stairs') {
+        const newDepth = prev.depth + 1;
+        addMessage(`You descend to depth ${newDepth}...`);
+        toast.success(`Depth ${newDepth} - Danger increases!`);
+
+        // Generate new level
+        const newLevelGrid = generateCave();
+        const newMonsters = generateMonsters(newDepth, newLevelGrid);
+        const newPlayer = { ...updatedPlayer, position: { x: 10, y: 10 } };
+        const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position);
+
+        return {
+          ...prev,
+          player: newPlayer,
+          monsters: newMonsters,
+          grid: newVisibleGrid,
+          depth: newDepth,
+          turn: prev.turn + 1,
+        };
+      }
+      
       // Move monsters
       const movedMonsters = moveMonsters(prev.monsters, newPos, prev.grid);
 
