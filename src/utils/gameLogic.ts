@@ -117,17 +117,17 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     }
   } else if (style === 'tunnels') {
     // Generate narrow winding tunnels
-    const openness = 0.25 + (depth * 0.01);
+    const openness = 0.22 + (Math.random() * 0.05);
     const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
       Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
     );
     
     // More iterations for tighter tunnels
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const newGrid = randomGrid.map((row, y) =>
         row.map((_, x) => {
           const neighbors = countNeighbors(randomGrid, x, y);
-          return neighbors >= 6 || (i < 3 && neighbors >= 5);
+          return neighbors >= 6 || (i < 4 && neighbors >= 5);
         })
       );
       randomGrid.splice(0, randomGrid.length, ...newGrid);
@@ -140,12 +140,12 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     });
   } else {
     // Open cavern style (original algorithm)
-    const openness = Math.min(0.35 + (depth * 0.02), 0.55);
+    const openness = 0.35 + (Math.random() * 0.15);
     const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
       Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
     );
     
-    const iterations = Math.max(3 - Math.floor(depth / 3), 2);
+    const iterations = 3 + Math.floor(Math.random() * 2);
     for (let i = 0; i < iterations; i++) {
       const newGrid = randomGrid.map((row, y) =>
         row.map((_, x) => {
@@ -208,7 +208,7 @@ const countNeighbors = (grid: boolean[][], x: number, y: number): number => {
 };
 
 export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
-  const monsterCount = Math.min(3 + depth, 10);
+  const monsterCount = Math.min(3 + Math.floor(depth * 1.5), 12);
   const monsters: Monster[] = [];
   
   // Get only reachable floor tiles
@@ -220,11 +220,11 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
     return dist > 4;
   });
 
-  const monsterTypes: Array<{ type: Monster['type']; minDepth: number; hp: number; attack: number; defense: number; xp: number; color: string; symbol: string }> = [
-    { type: 'goblin', minDepth: 1, hp: 8, attack: 3, defense: 1, xp: 5, color: 'hsl(var(--monster-weak))', symbol: 'g' },
-    { type: 'orc', minDepth: 2, hp: 15, attack: 5, defense: 2, xp: 10, color: 'hsl(var(--monster-medium))', symbol: 'o' },
-    { type: 'troll', minDepth: 4, hp: 25, attack: 8, defense: 3, xp: 20, color: 'hsl(var(--monster-strong))', symbol: 'T' },
-    { type: 'dragon', minDepth: 6, hp: 40, attack: 12, defense: 5, xp: 50, color: 'hsl(var(--monster-boss))', symbol: 'D' },
+  const monsterTypes: Array<{ type: Monster['type']; minDepth: number; hp: number; attack: number; defense: number; xpBase: number; color: string; symbol: string }> = [
+    { type: 'goblin', minDepth: 1, hp: 8, attack: 3, defense: 1, xpBase: 5, color: 'hsl(var(--monster-weak))', symbol: 'g' },
+    { type: 'orc', minDepth: 2, hp: 15, attack: 5, defense: 2, xpBase: 10, color: 'hsl(var(--monster-medium))', symbol: 'o' },
+    { type: 'troll', minDepth: 4, hp: 25, attack: 8, defense: 3, xpBase: 20, color: 'hsl(var(--monster-strong))', symbol: 'T' },
+    { type: 'dragon', minDepth: 6, hp: 40, attack: 12, defense: 5, xpBase: 50, color: 'hsl(var(--monster-boss))', symbol: 'D' },
   ];
 
   const availableTypes = monsterTypes.filter(m => depth >= m.minDepth);
@@ -236,6 +236,10 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
 
     const monsterType = availableTypes[Math.floor(Math.random() * availableTypes.length)];
     
+    // Randomize XP reward (80% to 120% of base)
+    const xpVariation = 0.8 + Math.random() * 0.4;
+    const xpReward = Math.floor((monsterType.xpBase + depth * 2) * xpVariation);
+    
     monsters.push({
       id: `monster-${i}`,
       position,
@@ -243,7 +247,7 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
       maxHp: monsterType.hp + depth,
       attack: monsterType.attack + Math.floor(depth / 2),
       defense: monsterType.defense,
-      xpReward: monsterType.xp + depth * 2,
+      xpReward,
       name: monsterType.type.charAt(0).toUpperCase() + monsterType.type.slice(1),
       symbol: monsterType.symbol,
       color: monsterType.color,

@@ -12,13 +12,14 @@ import {
   moveMonsters,
 } from '@/utils/gameLogic';
 import { GameGrid } from './GameGrid';
-import { GameStats } from './GameStats';
 import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
+import { PlayerStats } from './PlayerStats';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export const Game = () => {
+  const [statsOpen, setStatsOpen] = useState(false);
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
     const grid = generateCave(1);
@@ -128,11 +129,15 @@ export const Game = () => {
         // Check if monster died
         if (monster.hp <= 0) {
           addMessage(`${monster.name} is defeated!`);
-          const { message: xpMsg } = gainXP(prev.player, monster.xpReward);
-          addMessage(xpMsg);
+          const xpResult = gainXP(prev.player, monster.xpReward);
+          addMessage(xpResult.message);
+          if (xpResult.leveledUp) {
+            toast.success(xpResult.message);
+          }
           
           return {
             ...prev,
+            player: prev.player, // Player is already updated by gainXP
             monsters: updatedMonsters.filter(m => m.id !== monster.id),
             turn: prev.turn + 1,
           };
@@ -324,29 +329,86 @@ export const Game = () => {
           {/* Game Grid */}
           <GameGrid gameState={gameState} />
           
-          {/* Stats Overlay - Top Left */}
-          <div className="absolute top-4 left-4 z-10">
-            <GameStats
-              player={gameState.player}
-              depth={gameState.depth}
-              turn={gameState.turn}
-            />
+          {/* Depth Display - Top Center */}
+          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="bg-card/90 border-2 border-border rounded-sm px-4 py-2 backdrop-blur-sm">
+              <div className="text-center pixel-text text-lg text-secondary">
+                Depth {gameState.depth}
+              </div>
+            </div>
           </div>
 
-          {/* Controls Overlay - Bottom Right */}
-          <div className="absolute bottom-4 right-4 z-10">
-            <GameControls
-              onMove={handleMove}
-              onDescend={handleDescend}
-              canDescend={canDescend}
-              gameOver={gameState.gameOver}
-            />
+          {/* Health Bar - Top Right */}
+          <div className="absolute top-4 right-4 z-10 space-y-2">
+            <div className="bg-card/90 border-2 border-border rounded-sm px-3 py-2 backdrop-blur-sm min-w-[180px]">
+              <div className="text-xs pixel-text text-muted-foreground mb-1">Health</div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden border border-border">
+                  <div 
+                    className="h-full bg-health transition-all glow-health"
+                    style={{ width: `${(gameState.player.hp / gameState.player.maxHp) * 100}%` }}
+                  />
+                </div>
+                <span className="text-xs pixel-text text-foreground whitespace-nowrap">
+                  {gameState.player.hp}/{gameState.player.maxHp}
+                </span>
+              </div>
+            </div>
+
+            {/* Experience Bar */}
+            <div className="bg-card/90 border-2 border-border rounded-sm px-3 py-2 backdrop-blur-sm min-w-[180px]">
+              <div className="text-xs pixel-text text-muted-foreground mb-1">Experience</div>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden border border-border">
+                  <div 
+                    className="h-full bg-experience transition-all"
+                    style={{ 
+                      width: `${(gameState.player.xp / gameState.player.xpToNextLevel) * 100}%`,
+                      boxShadow: '0 0 10px hsl(var(--experience) / 0.4)'
+                    }}
+                  />
+                </div>
+                <span className="text-xs pixel-text text-foreground whitespace-nowrap">
+                  {gameState.player.xp}/{gameState.player.xpToNextLevel}
+                </span>
+              </div>
+            </div>
+
+            {/* Level Button */}
+            <button
+              onClick={() => setStatsOpen(true)}
+              className="w-full bg-card/90 border-2 border-primary hover:bg-primary/10 rounded-sm px-3 py-2 backdrop-blur-sm transition-colors"
+            >
+              <div className="text-sm pixel-text text-primary">
+                Level {gameState.player.level}
+              </div>
+              <div className="text-xs text-muted-foreground">Click for stats</div>
+            </button>
           </div>
+
+          {/* Controls Overlay - Only show on depth 1 */}
+          {gameState.depth === 1 && (
+            <div className="absolute bottom-4 right-4 z-10">
+              <GameControls
+                onMove={handleMove}
+                onDescend={handleDescend}
+                canDescend={canDescend}
+                gameOver={gameState.gameOver}
+              />
+            </div>
+          )}
 
           {/* Message Log Overlay - Bottom Left */}
           <div className="absolute bottom-4 left-4 z-10">
             <MessageLog messages={messages} />
           </div>
+
+          {/* Player Stats Modal */}
+          <PlayerStats 
+            player={gameState.player} 
+            isOpen={statsOpen}
+            onClose={() => setStatsOpen(false)}
+          />
 
           {/* Game Over Overlay - Center */}
           {gameState.gameOver && (
