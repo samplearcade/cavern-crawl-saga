@@ -5,7 +5,18 @@ interface GameGridProps {
 }
 
 export const GameGrid = ({ gameState }: GameGridProps) => {
-  const { grid, player, monsters } = gameState;
+  const { grid, player, monsters, depth } = gameState;
+  
+  // Get depth-based colors
+  const getDepthColor = (baseType: 'wall' | 'floor'): string => {
+    if (depth <= 1) return baseType === 'wall' ? 'hsl(var(--depth-1-wall))' : 'hsl(var(--depth-1-floor))';
+    if (depth <= 2) return baseType === 'wall' ? 'hsl(var(--depth-2-wall))' : 'hsl(var(--depth-2-floor))';
+    if (depth <= 3) return baseType === 'wall' ? 'hsl(var(--depth-3-wall))' : 'hsl(var(--depth-3-floor))';
+    if (depth <= 4) return baseType === 'wall' ? 'hsl(var(--depth-4-wall))' : 'hsl(var(--depth-4-floor))';
+    if (depth <= 5) return baseType === 'wall' ? 'hsl(var(--depth-5-wall))' : 'hsl(var(--depth-5-floor))';
+    if (depth <= 6) return baseType === 'wall' ? 'hsl(var(--depth-6-wall))' : 'hsl(var(--depth-6-floor))';
+    return baseType === 'wall' ? 'hsl(var(--depth-deep-wall))' : 'hsl(var(--depth-deep-floor))';
+  };
 
   const getCellContent = (x: number, y: number) => {
     // Player
@@ -27,31 +38,53 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
 
     if (!cell.visible) {
       // Explored but not visible - darker
-      if (cell.type === 'wall') return { symbol: '#', color: 'hsl(var(--cave-wall) / 0.5)', name: 'Wall' };
+      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall' };
       if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs' };
-      return { symbol: '.', color: 'hsl(var(--cave-floor) / 0.5)', name: 'Floor' };
+      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor' };
     }
 
     // Visible
-    if (cell.type === 'wall') return { symbol: '#', color: 'hsl(var(--cave-wall))', name: 'Wall' };
+    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall' };
     if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down' };
-    return { symbol: '.', color: 'hsl(var(--muted))', name: 'Floor' };
+    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor' };
   };
 
   return (
     <div className="relative bg-card border-2 border-border rounded-sm p-2 inline-block">
+      {/* Torch glow around player */}
+      <div 
+        className="absolute torch-glow-pulse pointer-events-none rounded-full"
+        style={{
+          left: `${player.position.x * 1.5 + 0.5}rem`,
+          top: `${player.position.y * 1.5 + 0.5}rem`,
+          width: '6rem',
+          height: '6rem',
+          transform: 'translate(-50%, -50%)',
+          background: `radial-gradient(circle, hsl(var(--torch-glow) / 0.3) 0%, transparent 70%)`,
+        }}
+      />
+      
       <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 1.5rem)` }}>
         {grid.map((row, y) =>
           row.map((_, x) => {
             const content = getCellContent(x, y);
             const isVisible = grid[y][x].visible;
+            const isPlayer = player.position.x === x && player.position.y === y;
+            const distanceFromPlayer = Math.sqrt(
+              Math.pow(x - player.position.x, 2) + Math.pow(y - player.position.y, 2)
+            );
+            const brightness = isVisible ? Math.max(0.4, 1 - distanceFromPlayer / 8) : 0.3;
+            
             return (
               <div
                 key={`${x}-${y}`}
                 className={`w-6 h-6 flex items-center justify-center text-sm pixel-text transition-all ${
-                  isVisible ? 'opacity-100' : 'opacity-60'
+                  isPlayer ? 'torch-flicker' : ''
                 }`}
-                style={{ color: content.color }}
+                style={{ 
+                  color: content.color,
+                  opacity: isVisible ? brightness : 0.3,
+                }}
                 title={content.name}
               >
                 {content.symbol}

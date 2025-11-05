@@ -52,6 +52,15 @@ const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
   return reachable;
 };
 
+// Determine cave style based on depth
+type CaveStyle = 'cavern' | 'tunnels' | 'rooms';
+const getCaveStyle = (depth: number): CaveStyle => {
+  const roll = Math.random();
+  if (depth <= 2) return 'cavern';
+  if (depth <= 5) return roll < 0.5 ? 'cavern' : 'tunnels';
+  return roll < 0.33 ? 'cavern' : roll < 0.66 ? 'tunnels' : 'rooms';
+};
+
 export const generateCave = (depth: number = 1): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
@@ -61,32 +70,98 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     }))
   );
 
-  // Make caves more open at deeper levels
-  const openness = Math.min(0.35 + (depth * 0.02), 0.55);
-  
-  // Cellular automata cave generation
-  const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
-    Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
-  );
+  const style = getCaveStyle(depth);
 
-  // Apply cellular automata rules (fewer iterations for more openness)
-  const iterations = Math.max(3 - Math.floor(depth / 3), 2);
-  for (let i = 0; i < iterations; i++) {
-    const newGrid = randomGrid.map((row, y) =>
-      row.map((_, x) => {
-        const neighbors = countNeighbors(randomGrid, x, y);
-        return neighbors >= 5 || (i < 2 && neighbors >= 4);
-      })
+  if (style === 'rooms') {
+    // Generate rooms connected by corridors
+    const rooms: Array<{ x: number; y: number; width: number; height: number }> = [];
+    const numRooms = 4 + Math.floor(Math.random() * 3);
+    
+    for (let i = 0; i < numRooms; i++) {
+      const width = 3 + Math.floor(Math.random() * 4);
+      const height = 3 + Math.floor(Math.random() * 4);
+      const x = 2 + Math.floor(Math.random() * (GRID_SIZE - width - 4));
+      const y = 2 + Math.floor(Math.random() * (GRID_SIZE - height - 4));
+      
+      // Carve out room
+      for (let ry = y; ry < y + height; ry++) {
+        for (let rx = x; rx < x + width; rx++) {
+          grid[ry][rx].type = 'floor';
+        }
+      }
+      
+      rooms.push({ x, y, width, height });
+      
+      // Connect to previous room with corridor
+      if (i > 0) {
+        const prevRoom = rooms[i - 1];
+        const prevCenterX = Math.floor(prevRoom.x + prevRoom.width / 2);
+        const prevCenterY = Math.floor(prevRoom.y + prevRoom.height / 2);
+        const centerX = Math.floor(x + width / 2);
+        const centerY = Math.floor(y + height / 2);
+        
+        // Horizontal corridor
+        const minX = Math.min(prevCenterX, centerX);
+        const maxX = Math.max(prevCenterX, centerX);
+        for (let cx = minX; cx <= maxX; cx++) {
+          grid[prevCenterY][cx].type = 'floor';
+        }
+        
+        // Vertical corridor
+        const minY = Math.min(prevCenterY, centerY);
+        const maxY = Math.max(prevCenterY, centerY);
+        for (let cy = minY; cy <= maxY; cy++) {
+          grid[cy][centerX].type = 'floor';
+        }
+      }
+    }
+  } else if (style === 'tunnels') {
+    // Generate narrow winding tunnels
+    const openness = 0.25 + (depth * 0.01);
+    const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
+      Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
     );
-    randomGrid.splice(0, randomGrid.length, ...newGrid);
-  }
-
-  // Convert to game grid
-  randomGrid.forEach((row, y) => {
-    row.forEach((isWall, x) => {
-      grid[y][x].type = isWall ? 'wall' : 'floor';
+    
+    // More iterations for tighter tunnels
+    for (let i = 0; i < 5; i++) {
+      const newGrid = randomGrid.map((row, y) =>
+        row.map((_, x) => {
+          const neighbors = countNeighbors(randomGrid, x, y);
+          return neighbors >= 6 || (i < 3 && neighbors >= 5);
+        })
+      );
+      randomGrid.splice(0, randomGrid.length, ...newGrid);
+    }
+    
+    randomGrid.forEach((row, y) => {
+      row.forEach((isWall, x) => {
+        grid[y][x].type = isWall ? 'wall' : 'floor';
+      });
     });
-  });
+  } else {
+    // Open cavern style (original algorithm)
+    const openness = Math.min(0.35 + (depth * 0.02), 0.55);
+    const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
+      Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
+    );
+    
+    const iterations = Math.max(3 - Math.floor(depth / 3), 2);
+    for (let i = 0; i < iterations; i++) {
+      const newGrid = randomGrid.map((row, y) =>
+        row.map((_, x) => {
+          const neighbors = countNeighbors(randomGrid, x, y);
+          return neighbors >= 5 || (i < 2 && neighbors >= 4);
+        })
+      );
+      randomGrid.splice(0, randomGrid.length, ...newGrid);
+    }
+    
+    randomGrid.forEach((row, y) => {
+      row.forEach((isWall, x) => {
+        grid[y][x].type = isWall ? 'wall' : 'floor';
+      });
+    });
+  }
 
   // Ensure center area is floor (player spawn)
   for (let y = 8; y < 12; y++) {
@@ -179,9 +254,10 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
   return monsters;
 };
 
-export const updateVisibility = (grid: Cell[][], playerPos: Position): Cell[][] => {
+export const updateVisibility = (grid: Cell[][], playerPos: Position, depth: number): Cell[][] => {
   const newGrid = grid.map(row => row.map(cell => ({ ...cell, visible: false })));
-  const viewRadius = 5;
+  // Visibility decreases with depth (torchlight gets dimmer)
+  const viewRadius = Math.max(3, 6 - Math.floor(depth / 3));
 
   for (let dy = -viewRadius; dy <= viewRadius; dy++) {
     for (let dx = -viewRadius; dx <= viewRadius; dx++) {

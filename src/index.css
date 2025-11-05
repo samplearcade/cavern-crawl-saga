@@ -52,6 +52,22 @@ All colors MUST be HSL.
     --monster-medium: 16 90% 48%;
     --monster-strong: 4 90% 42%;
     --monster-boss: 280 80% 50%;
+    
+    /* Depth-based color variations */
+    --depth-1-wall: 240 8% 15%;
+    --depth-1-floor: 240 6% 12%;
+    --depth-2-wall: 220 10% 18%;
+    --depth-2-floor: 220 8% 14%;
+    --depth-3-wall: 200 12% 20%;
+    --depth-3-floor: 200 10% 16%;
+    --depth-4-wall: 30 15% 15%;
+    --depth-4-floor: 30 12% 12%;
+    --depth-5-wall: 15 20% 12%;
+    --depth-5-floor: 15 18% 10%;
+    --depth-6-wall: 0 15% 10%;
+    --depth-6-floor: 0 12% 8%;
+    --depth-deep-wall: 280 20% 8%;
+    --depth-deep-floor: 280 15% 6%;
   }
 
   .dark {
@@ -84,5 +100,25 @@ All colors MUST be HSL.
   
   .glow-health {
     box-shadow: 0 0 10px hsl(var(--health) / 0.4);
+  }
+  
+  @keyframes torch-flicker {
+    0%, 100% { opacity: 1; }
+    25% { opacity: 0.95; }
+    50% { opacity: 0.98; }
+    75% { opacity: 0.92; }
+  }
+  
+  .torch-flicker {
+    animation: torch-flicker 2s ease-in-out infinite;
+  }
+  
+  @keyframes torch-glow-pulse {
+    0%, 100% { box-shadow: 0 0 30px hsl(var(--torch-glow) / 0.4), 0 0 60px hsl(var(--torch-glow) / 0.2); }
+    50% { box-shadow: 0 0 40px hsl(var(--torch-glow) / 0.5), 0 0 80px hsl(var(--torch-glow) / 0.3); }
+  }
+  
+  .torch-glow-pulse {
+    animation: torch-glow-pulse 3s ease-in-out infinite;
   }
 }

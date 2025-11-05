@@ -23,7 +23,7 @@ export const Game = () => {
     const player = createInitialPlayer();
     const grid = generateCave(1);
     const monsters = generateMonsters(1, grid);
-    const visibleGrid = updateVisibility(grid, player.position);
+    const visibleGrid = updateVisibility(grid, player.position, 1);
     
     return {
       player,
@@ -41,6 +41,64 @@ export const Game = () => {
   const addMessage = useCallback((msg: string) => {
     setMessages(prev => [...prev, msg].slice(-50));
   }, []);
+
+  // Audio context for ambient sounds and music
+  useEffect(() => {
+    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    
+    const playAmbientSound = (depth: number) => {
+      // Create ambient drip sound
+      const createDrip = () => {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        
+        osc.frequency.setValueAtTime(800, audioContext.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, audioContext.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.05, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        
+        osc.start(audioContext.currentTime);
+        osc.stop(audioContext.currentTime + 0.3);
+      };
+      
+      // Random drips
+      const dripInterval = setInterval(() => {
+        if (Math.random() < 0.3) createDrip();
+      }, 3000 + Math.random() * 2000);
+      
+      // Background music - deeper = lower pitch
+      const musicOsc = audioContext.createOscillator();
+      const musicGain = audioContext.createGain();
+      const filter = audioContext.createBiquadFilter();
+      
+      musicOsc.connect(filter);
+      filter.connect(musicGain);
+      musicGain.connect(audioContext.destination);
+      
+      musicOsc.type = 'sine';
+      const basePitch = 110 - (depth * 5); // Gets lower with depth
+      musicOsc.frequency.setValueAtTime(basePitch, audioContext.currentTime);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(400, audioContext.currentTime);
+      musicGain.gain.setValueAtTime(0.02, audioContext.currentTime);
+      
+      musicOsc.start();
+      
+      return () => {
+        clearInterval(dripInterval);
+        musicOsc.stop();
+      };
+    };
+    
+    const cleanup = playAmbientSound(gameState.depth);
+    
+    return () => {
+      cleanup();
+      audioContext.close();
+    };
+  }, [gameState.depth]);
 
   const handleMove = useCallback((dx: number, dy: number) => {
     if (gameState.gameOver) return;
@@ -102,7 +160,7 @@ export const Game = () => {
 
       // Normal movement
       const updatedPlayer = { ...prev.player, position: newPos };
-      const updatedGrid = updateVisibility(prev.grid, newPos);
+      const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
       
       // Check if stepped on stairs - auto descend
       if (prev.grid[newPos.y][newPos.x].type === 'stairs') {
@@ -114,7 +172,7 @@ export const Game = () => {
         const newLevelGrid = generateCave(newDepth);
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
         const newPlayer = { ...updatedPlayer, position: { x: 10, y: 10 } };
-        const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position);
+        const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position, newDepth);
 
         return {
           ...prev,
@@ -168,10 +226,10 @@ export const Game = () => {
     toast.success(`Depth ${newDepth} - Danger increases!`);
 
     // Generate new level
-    const grid = generateCave();
+    const grid = generateCave(newDepth);
     const monsters = generateMonsters(newDepth, grid);
     const player = { ...gameState.player, position: { x: 10, y: 10 } };
-    const visibleGrid = updateVisibility(grid, player.position);
+    const visibleGrid = updateVisibility(grid, player.position, newDepth);
 
     setGameState({
       ...gameState,
@@ -187,7 +245,7 @@ export const Game = () => {
     const player = createInitialPlayer();
     const grid = generateCave(1);
     const monsters = generateMonsters(1, grid);
-    const visibleGrid = updateVisibility(grid, player.position);
+    const visibleGrid = updateVisibility(grid, player.position, 1);
     
     setGameState({
       player,
