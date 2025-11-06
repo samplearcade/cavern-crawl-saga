@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { GameState } from '@/types/game';
+import { GameState, Player, Monster } from '@/types/game';
 import {
   createInitialPlayer,
   generateCave,
@@ -118,16 +118,18 @@ export const Game = () => {
       // Check for monster at new position
       const monster = getMonsterAt(newPos, prev.monsters);
       if (monster) {
-        // Combat!
-        const { damage, message } = performCombat(prev.player, monster);
-        addMessage(message);
+        // Player attacks monster
+        const attackResult = performCombat(prev.player, monster);
+        addMessage(attackResult.message);
 
-        const updatedMonsters = prev.monsters.map(m =>
-          m.id === monster.id ? { ...m, hp: monster.hp } : m
+        // Update monster with new HP
+        const updatedMonster = attackResult.updatedDefender as Monster;
+        let updatedMonsters = prev.monsters.map(m =>
+          m.id === monster.id ? updatedMonster : m
         );
 
         // Check if monster died
-        if (monster.hp <= 0) {
+        if (attackResult.defenderDefeated) {
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
           
           // Gain XP and get updated player state
@@ -137,29 +139,39 @@ export const Game = () => {
             toast.success(xpResult.message);
           }
           
+          // Remove defeated monster
+          updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
+          
           return {
             ...prev,
             player: xpResult.player,
-            monsters: updatedMonsters.filter(m => m.id !== monster.id),
+            monsters: updatedMonsters,
             turn: prev.turn + 1,
           };
         }
 
-        // Monster attacks back
-        const counterAttack = performCombat(monster, prev.player);
+        // Monster attacks back if still alive
+        const counterAttack = performCombat(updatedMonster, prev.player);
         addMessage(counterAttack.message);
+        
+        const updatedPlayer = counterAttack.updatedDefender as Player;
 
-        if (prev.player.hp <= 0) {
+        if (counterAttack.defenderDefeated) {
           addMessage('You have died!');
           toast.error('Game Over!');
-          return { ...prev, gameOver: true };
+          return { 
+            ...prev, 
+            player: updatedPlayer,
+            gameOver: true 
+          };
         }
 
         // Move monsters
-        const movedMonsters = moveMonsters(updatedMonsters, prev.player.position, prev.grid);
+        const movedMonsters = moveMonsters(updatedMonsters, updatedPlayer.position, prev.grid);
         
         return {
           ...prev,
+          player: updatedPlayer,
           monsters: movedMonsters,
           turn: prev.turn + 1,
         };

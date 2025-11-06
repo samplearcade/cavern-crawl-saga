@@ -290,14 +290,29 @@ export const getMonsterAt = (position: Position, monsters: Monster[]): Monster |
   return monsters.find(m => m.position.x === position.x && m.position.y === position.y);
 };
 
-export const performCombat = (attacker: Player | Monster, defender: Player | Monster): { damage: number; message: string } => {
+export const performCombat = (
+  attacker: Player | Monster, 
+  defender: Player | Monster
+): { 
+  damage: number; 
+  message: string; 
+  updatedDefender: Player | Monster;
+  defenderDefeated: boolean;
+} => {
   const baseDamage = Math.max(1, attacker.attack - defender.defense);
   const damage = Math.floor(baseDamage * (0.8 + Math.random() * 0.4));
-  defender.hp = Math.max(0, defender.hp - damage);
+  const newHp = Math.max(0, defender.hp - damage);
+  
+  const updatedDefender = {
+    ...defender,
+    hp: newHp,
+  };
   
   return {
     damage,
-    message: `${attacker.name} attacks ${defender.name} for ${damage} damage!`,
+    message: `${attacker.name} attacks ${defender.name} for ${damage} damage! (${newHp}/${defender.maxHp} HP)`,
+    updatedDefender,
+    defenderDefeated: newHp <= 0,
   };
 };
 
