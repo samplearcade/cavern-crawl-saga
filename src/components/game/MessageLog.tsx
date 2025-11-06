@@ -12,11 +12,11 @@ export const MessageLog = ({ messages }: MessageLogProps) => {
   }, [messages]);
 
   return (
-    <div className="bg-card border-2 border-border rounded-sm p-3 h-32 overflow-y-auto">
-      <h3 className="text-sm font-bold pixel-text mb-2 text-muted-foreground sticky top-0 bg-card">
+    <div className="bg-card border border-border rounded-sm p-2 h-24 overflow-y-auto">
+      <h3 className="text-[10px] font-bold pixel-text mb-1 text-muted-foreground sticky top-0 bg-card">
         Message Log
       </h3>
-      <div className="space-y-1 text-xs">
+      <div className="space-y-0.5 text-[10px]">
         {messages.length === 0 ? (
           <div className="text-muted-foreground italic">Welcome to the caves...</div>
         ) : (

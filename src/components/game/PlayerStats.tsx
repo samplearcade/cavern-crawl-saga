@@ -12,31 +12,31 @@ export const PlayerStats = ({ player, isOpen, onClose }: PlayerStatsProps) => {
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
-      <Card className="bg-card/95 border-2 border-primary p-4 space-y-2 backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
-        <div className="text-center text-lg font-bold pixel-text text-primary mb-2">
+      <Card className="bg-card/95 border border-primary p-3 space-y-1.5 backdrop-blur-sm" onClick={(e) => e.stopPropagation()}>
+        <div className="text-center text-sm font-bold pixel-text text-primary mb-1">
           Character Stats
         </div>
         
-        <div className="space-y-1 text-sm pixel-text">
-          <div className="flex justify-between gap-6">
+        <div className="space-y-0.5 text-xs pixel-text">
+          <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Attack:</span>
             <span className="text-foreground">{player.attack}</span>
           </div>
-          <div className="flex justify-between gap-6">
+          <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Defense:</span>
             <span className="text-foreground">{player.defense}</span>
           </div>
-          <div className="flex justify-between gap-6">
+          <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">Max HP:</span>
             <span className="text-foreground">{player.maxHp}</span>
           </div>
-          <div className="flex justify-between gap-6">
+          <div className="flex justify-between gap-4">
             <span className="text-muted-foreground">XP to Next:</span>
             <span className="text-foreground">{player.xpToNextLevel - player.xp}</span>
           </div>
         </div>
         
-        <div className="text-xs text-center text-muted-foreground mt-3 pt-2 border-t border-border">
+        <div className="text-[10px] text-center text-muted-foreground mt-2 pt-1.5 border-t border-border">
           Click anywhere to close
         </div>
       </Card>

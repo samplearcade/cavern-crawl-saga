@@ -332,13 +332,13 @@ export const Game = () => {
   const canDescend = gameState.grid[gameState.player.position.y]?.[gameState.player.position.x]?.type === 'stairs';
 
   return (
-    <div className="min-h-screen bg-background p-4">
+    <div className="min-h-screen bg-background p-2">
       <div className="max-w-7xl mx-auto">
-        <header className="text-center mb-4">
-          <h1 className="text-4xl font-bold pixel-text text-primary mb-2 glow-torch">
+        <header className="text-center mb-2">
+          <h1 className="text-2xl font-bold pixel-text text-primary mb-1 glow-torch">
             CAVE DELVER
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             A Roguelike Adventure into the Depths
           </p>
         </header>
@@ -348,45 +348,45 @@ export const Game = () => {
           <GameGrid gameState={gameState} />
           
           {/* Depth Display - Top Center */}
-          <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="bg-card/90 border-2 border-border rounded-sm px-4 py-2 backdrop-blur-sm">
-              <div className="text-center pixel-text text-lg text-secondary">
+          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm">
+              <div className="text-center pixel-text text-sm text-secondary">
                 Depth {gameState.depth}
               </div>
             </div>
           </div>
 
           {/* Health Bar - Top Right */}
-          <div className="absolute top-4 right-4 z-10 space-y-2">
-            <div className="bg-card/90 border-2 border-border rounded-sm px-3 py-2 backdrop-blur-sm min-w-[180px]">
-              <div className="text-xs pixel-text text-muted-foreground mb-1">Health</div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden border border-border">
+          <div className="absolute top-2 right-2 z-10 space-y-1">
+            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
+              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Health</div>
+              <div className="flex items-center gap-1">
+                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
                   <div 
                     className="h-full bg-health transition-all glow-health"
                     style={{ width: `${(gameState.player.hp / gameState.player.maxHp) * 100}%` }}
                   />
                 </div>
-                <span className="text-xs pixel-text text-foreground whitespace-nowrap">
+                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.hp}/{gameState.player.maxHp}
                 </span>
               </div>
             </div>
 
             {/* Experience Bar */}
-            <div className="bg-card/90 border-2 border-border rounded-sm px-3 py-2 backdrop-blur-sm min-w-[180px]">
-              <div className="text-xs pixel-text text-muted-foreground mb-1">Experience</div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-4 bg-muted rounded-sm overflow-hidden border border-border">
+            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
+              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Experience</div>
+              <div className="flex items-center gap-1">
+                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
                   <div 
                     className="h-full bg-experience transition-all"
                     style={{ 
                       width: `${(gameState.player.xp / gameState.player.xpToNextLevel) * 100}%`,
-                      boxShadow: '0 0 10px hsl(var(--experience) / 0.4)'
+                      boxShadow: '0 0 8px hsl(var(--experience) / 0.3)'
                     }}
                   />
                 </div>
-                <span className="text-xs pixel-text text-foreground whitespace-nowrap">
+                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.xp}/{gameState.player.xpToNextLevel}
                 </span>
               </div>
@@ -395,18 +395,18 @@ export const Game = () => {
             {/* Level Button */}
             <button
               onClick={() => setStatsOpen(true)}
-              className="w-full bg-card/90 border-2 border-primary hover:bg-primary/10 rounded-sm px-3 py-2 backdrop-blur-sm transition-colors"
+              className="w-full bg-card/90 border border-primary hover:bg-primary/10 rounded-sm px-2 py-1 backdrop-blur-sm transition-colors"
             >
-              <div className="text-sm pixel-text text-primary">
-                Level {gameState.player.level}
+              <div className="text-xs pixel-text text-primary">
+                Lvl {gameState.player.level}
               </div>
-              <div className="text-xs text-muted-foreground">Click for stats</div>
+              <div className="text-[9px] text-muted-foreground">Stats</div>
             </button>
           </div>
 
           {/* Controls Overlay - Only show on depth 1 */}
           {gameState.depth === 1 && (
-            <div className="absolute bottom-4 right-4 z-10">
+            <div className="absolute bottom-2 right-2 z-10">
               <GameControls
                 onMove={handleMove}
                 onDescend={handleDescend}
@@ -417,7 +417,7 @@ export const Game = () => {
           )}
 
           {/* Message Log Overlay - Bottom Left */}
-          <div className="absolute bottom-4 left-4 z-10">
+          <div className="absolute bottom-2 left-2 z-10">
             <MessageLog messages={messages} />
           </div>
 

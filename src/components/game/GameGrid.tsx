@@ -50,21 +50,21 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
   };
 
   return (
-    <div className="relative bg-card border-2 border-border rounded-sm p-2 inline-block">
+    <div className="relative bg-card border border-border rounded-sm p-1 inline-block">
       {/* Torch glow around player */}
       <div 
         className="absolute torch-glow-pulse pointer-events-none rounded-full"
         style={{
-          left: `${player.position.x * 1.5 + 0.5}rem`,
-          top: `${player.position.y * 1.5 + 0.5}rem`,
-          width: '6rem',
-          height: '6rem',
+          left: `${player.position.x * 1 + 0.5}rem`,
+          top: `${player.position.y * 1 + 0.5}rem`,
+          width: '4rem',
+          height: '4rem',
           transform: 'translate(-50%, -50%)',
           background: `radial-gradient(circle, hsl(var(--torch-glow) / 0.3) 0%, transparent 70%)`,
         }}
       />
       
-      <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 1.5rem)` }}>
+      <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 1rem)` }}>
         {grid.map((row, y) =>
           row.map((_, x) => {
             const content = getCellContent(x, y);
@@ -78,7 +78,7 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
             return (
               <div
                 key={`${x}-${y}`}
-                className={`w-6 h-6 flex items-center justify-center text-sm pixel-text transition-all ${
+                className={`w-4 h-4 flex items-center justify-center text-xs pixel-text transition-all ${
                   isPlayer ? 'torch-flicker' : ''
                 }`}
                 style={{ 

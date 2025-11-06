@@ -12,18 +12,18 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
   if (gameOver) return null;
 
   return (
-    <div className="bg-card border-2 border-border rounded-sm p-4 space-y-3">
-      <h3 className="text-sm font-bold pixel-text text-center text-muted-foreground">Controls</h3>
+    <div className="bg-card border border-border rounded-sm p-2 space-y-2">
+      <h3 className="text-[10px] font-bold pixel-text text-center text-muted-foreground">Controls</h3>
       
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1">
         <div />
         <Button
           size="sm"
           variant="secondary"
           onClick={() => onMove(0, -1)}
-          className="w-full aspect-square"
+          className="w-7 h-7 p-0"
         >
-          <ArrowUp className="h-4 w-4" />
+          <ArrowUp className="h-3 w-3" />
         </Button>
         <div />
         
@@ -31,15 +31,15 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
           size="sm"
           variant="secondary"
           onClick={() => onMove(-1, 0)}
-          className="w-full aspect-square"
+          className="w-7 h-7 p-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-3 w-3" />
         </Button>
         <Button
           size="sm"
           variant="secondary"
           onClick={() => onMove(0, 0)}
-          className="w-full aspect-square pixel-text"
+          className="w-7 h-7 p-0 pixel-text text-xs"
         >
           .
         </Button>
@@ -47,9 +47,9 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
           size="sm"
           variant="secondary"
           onClick={() => onMove(1, 0)}
-          className="w-full aspect-square"
+          className="w-7 h-7 p-0"
         >
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-3 w-3" />
         </Button>
         
         <div />
@@ -57,9 +57,9 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
           size="sm"
           variant="secondary"
           onClick={() => onMove(0, 1)}
-          className="w-full aspect-square"
+          className="w-7 h-7 p-0"
         >
-          <ArrowDown className="h-4 w-4" />
+          <ArrowDown className="h-3 w-3" />
         </Button>
         <div />
       </div>
@@ -67,16 +67,16 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
       <Button
         onClick={onDescend}
         disabled={!canDescend}
-        className="w-full"
+        className="w-full h-6 text-[10px]"
         variant="default"
       >
         Descend (↓)
       </Button>
 
-      <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t border-border">
-        <div>• Arrow keys or buttons to move</div>
-        <div>• Attack monsters by walking into them</div>
-        <div>• Find stairs (›) to descend deeper</div>
+      <div className="text-[9px] text-muted-foreground space-y-0.5 pt-1.5 border-t border-border">
+        <div>• Arrow keys to move</div>
+        <div>• Walk into monsters</div>
+        <div>• Find stairs (›)</div>
       </div>
     </div>
   );
