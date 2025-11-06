@@ -118,7 +118,7 @@ export const Game = () => {
       // Check for monster at new position
       const monster = getMonsterAt(newPos, prev.monsters);
       if (monster) {
-        // Player attacks monster
+        // Player attacks monster (player stays in current position)
         const attackResult = performCombat(prev.player, monster);
         addMessage(attackResult.message);
 
@@ -130,10 +130,14 @@ export const Game = () => {
 
         // Check if monster died
         if (attackResult.defenderDefeated) {
+          console.log(`Monster defeated! Monster XP reward: ${monster.xpReward}`);
+          console.log(`Player XP before: ${prev.player.xp}/${prev.player.xpToNextLevel}`);
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
           
           // Gain XP and get updated player state
           const xpResult = gainXP(prev.player, monster.xpReward);
+          console.log(`Player XP after: ${xpResult.player.xp}/${xpResult.player.xpToNextLevel}`);
+          console.log(`Leveled up? ${xpResult.leveledUp}`);
           addMessage(xpResult.message);
           if (xpResult.leveledUp) {
             toast.success(xpResult.message);
@@ -166,8 +170,8 @@ export const Game = () => {
           };
         }
 
-        // Move monsters
-        const movedMonsters = moveMonsters(updatedMonsters, updatedPlayer.position, prev.grid);
+        // Move monsters (player stays in current position during combat)
+        const movedMonsters = moveMonsters(updatedMonsters, prev.player.position, prev.grid);
         
         return {
           ...prev,
