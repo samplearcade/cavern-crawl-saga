@@ -130,9 +130,8 @@ export const Game = () => {
         if (monster.hp <= 0) {
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
           
-          // Create a new player object to ensure state update
-          const updatedPlayer = { ...prev.player };
-          const xpResult = gainXP(updatedPlayer, monster.xpReward);
+          // Gain XP and get updated player state
+          const xpResult = gainXP(prev.player, monster.xpReward);
           addMessage(xpResult.message);
           if (xpResult.leveledUp) {
             toast.success(xpResult.message);
@@ -140,7 +139,7 @@ export const Game = () => {
           
           return {
             ...prev,
-            player: updatedPlayer,
+            player: xpResult.player,
             monsters: updatedMonsters.filter(m => m.id !== monster.id),
             turn: prev.turn + 1,
           };

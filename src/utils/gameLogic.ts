@@ -301,24 +301,43 @@ export const performCombat = (attacker: Player | Monster, defender: Player | Mon
   };
 };
 
-export const gainXP = (player: Player, xp: number): { leveledUp: boolean; message: string } => {
-  player.xp += xp;
+export const gainXP = (player: Player, xp: number): { player: Player; leveledUp: boolean; message: string } => {
+  let newXp = player.xp + xp;
+  let newLevel = player.level;
+  let newXpToNextLevel = player.xpToNextLevel;
+  let newMaxHp = player.maxHp;
+  let newHp = player.hp;
+  let newAttack = player.attack;
+  let newDefense = player.defense;
   let leveledUp = false;
   let message = `Gained ${xp} XP!`;
 
-  while (player.xp >= player.xpToNextLevel) {
-    player.xp -= player.xpToNextLevel;
-    player.level++;
-    player.xpToNextLevel = Math.floor(player.xpToNextLevel * 1.5);
-    player.maxHp += 5;
-    player.hp = player.maxHp;
-    player.attack += 2;
-    player.defense += 1;
+  while (newXp >= newXpToNextLevel) {
+    newXp -= newXpToNextLevel;
+    newLevel++;
+    newXpToNextLevel = Math.floor(newXpToNextLevel * 1.5);
+    newMaxHp += 5;
+    newHp = newMaxHp;
+    newAttack += 2;
+    newDefense += 1;
     leveledUp = true;
-    message = `Level up! You are now level ${player.level}!`;
+    message = `Level up! You are now level ${newLevel}!`;
   }
 
-  return { leveledUp, message };
+  return { 
+    player: {
+      ...player,
+      xp: newXp,
+      level: newLevel,
+      xpToNextLevel: newXpToNextLevel,
+      maxHp: newMaxHp,
+      hp: newHp,
+      attack: newAttack,
+      defense: newDefense,
+    },
+    leveledUp, 
+    message 
+  };
 };
 
 export const moveMonsters = (monsters: Monster[], playerPos: Position, grid: Cell[][]): Monster[] => {
