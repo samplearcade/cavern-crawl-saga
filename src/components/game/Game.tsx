@@ -118,26 +118,31 @@ export const Game = () => {
       // Check for monster at new position
       const monster = getMonsterAt(newPos, prev.monsters);
       if (monster) {
+        console.log(`[COMBAT INITIATED] Player attacking ${monster.name} at (${monster.position.x}, ${monster.position.y})`);
+        console.log(`[MONSTER STATS] HP: ${monster.hp}/${monster.maxHp}, XP Reward: ${monster.xpReward}`);
+        
         // Player attacks monster (player stays in current position)
         const attackResult = performCombat(prev.player, monster);
         addMessage(attackResult.message);
 
         // Update monster with new HP
         const updatedMonster = attackResult.updatedDefender as Monster;
+        console.log(`[MONSTER UPDATED] ${updatedMonster.name} HP: ${updatedMonster.hp}/${updatedMonster.maxHp}`);
+        
         let updatedMonsters = prev.monsters.map(m =>
           m.id === monster.id ? updatedMonster : m
         );
 
         // Check if monster died
         if (attackResult.defenderDefeated) {
-          console.log(`Monster defeated! Monster XP reward: ${monster.xpReward}`);
-          console.log(`Player XP before: ${prev.player.xp}/${prev.player.xpToNextLevel}`);
+          console.log(`[MONSTER DEFEATED] ${monster.name} defeated! Awarding ${monster.xpReward} XP`);
+          console.log(`[PLAYER XP BEFORE] ${prev.player.xp}/${prev.player.xpToNextLevel} (Level ${prev.player.level})`);
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
           
           // Gain XP and get updated player state
           const xpResult = gainXP(prev.player, monster.xpReward);
-          console.log(`Player XP after: ${xpResult.player.xp}/${xpResult.player.xpToNextLevel}`);
-          console.log(`Leveled up? ${xpResult.leveledUp}`);
+          console.log(`[PLAYER XP AFTER] ${xpResult.player.xp}/${xpResult.player.xpToNextLevel} (Level ${xpResult.player.level})`);
+          console.log(`[LEVEL UP?] ${xpResult.leveledUp}`);
           addMessage(xpResult.message);
           if (xpResult.leveledUp) {
             toast.success(xpResult.message);
@@ -145,6 +150,7 @@ export const Game = () => {
           
           // Remove defeated monster
           updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
+          console.log(`[MONSTERS REMAINING] ${updatedMonsters.length} monsters left`);
           
           return {
             ...prev,
@@ -153,6 +159,8 @@ export const Game = () => {
             turn: prev.turn + 1,
           };
         }
+        
+        console.log(`[MONSTER SURVIVED] ${updatedMonster.name} has ${updatedMonster.hp} HP remaining`);
 
         // Monster attacks back if still alive
         const counterAttack = performCombat(updatedMonster, prev.player);

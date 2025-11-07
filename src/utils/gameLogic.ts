@@ -299,9 +299,14 @@ export const performCombat = (
   updatedDefender: Player | Monster;
   defenderDefeated: boolean;
 } => {
+  console.log(`[COMBAT START] ${attacker.name} (ATK: ${attacker.attack}) vs ${defender.name} (HP: ${defender.hp}/${defender.maxHp}, DEF: ${defender.defense})`);
+  
   const baseDamage = Math.max(1, attacker.attack - defender.defense);
   const damage = Math.floor(baseDamage * (0.8 + Math.random() * 0.4));
   const newHp = Math.max(0, defender.hp - damage);
+  const isDefeated = newHp <= 0;
+  
+  console.log(`[COMBAT RESULT] Base damage: ${baseDamage}, Actual damage: ${damage}, New HP: ${newHp}, Defeated: ${isDefeated}`);
   
   const updatedDefender = {
     ...defender,
@@ -312,11 +317,13 @@ export const performCombat = (
     damage,
     message: `${attacker.name} attacks ${defender.name} for ${damage} damage! (${newHp}/${defender.maxHp} HP)`,
     updatedDefender,
-    defenderDefeated: newHp <= 0,
+    defenderDefeated: isDefeated,
   };
 };
 
 export const gainXP = (player: Player, xp: number): { player: Player; leveledUp: boolean; message: string } => {
+  console.log(`[XP GAIN] Player gaining ${xp} XP. Current: ${player.xp}/${player.xpToNextLevel} (Level ${player.level})`);
+  
   let newXp = player.xp + xp;
   let newLevel = player.level;
   let newXpToNextLevel = player.xpToNextLevel;
@@ -338,6 +345,8 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
     leveledUp = true;
     message = `Level up! You are now level ${newLevel}!`;
   }
+
+  console.log(`[XP GAIN RESULT] New XP: ${newXp}/${newXpToNextLevel}, Level: ${newLevel}, Leveled up: ${leveledUp}`);
 
   return { 
     player: {
