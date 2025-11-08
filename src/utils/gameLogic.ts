@@ -171,7 +171,32 @@ export const generateCave = (depth: number = 1): Cell[][] => {
   }
 
   // Get all reachable tiles from center
-  const reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+  let reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+  
+  // If not enough reachable tiles, carve out more paths
+  if (reachableTiles.length < 50) {
+    // Carve random paths from center to edges
+    for (let i = 0; i < 4; i++) {
+      const angle = (Math.PI * 2 * i) / 4 + (Math.random() * Math.PI / 4);
+      const distance = 10 + Math.random() * 10;
+      let x = 20;
+      let y = 20;
+      
+      for (let step = 0; step < distance; step++) {
+        x = Math.round(20 + Math.cos(angle) * step);
+        y = Math.round(20 + Math.sin(angle) * step);
+        if (x >= 1 && x < GRID_SIZE - 1 && y >= 1 && y < GRID_SIZE - 1) {
+          grid[y][x].type = 'floor';
+          // Also carve adjacent tiles for wider paths
+          grid[y][x + 1].type = 'floor';
+          grid[y + 1][x].type = 'floor';
+        }
+      }
+    }
+    
+    // Recalculate reachable tiles
+    reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+  }
   
   // Place stairs in a reachable tile far from center
   const farTiles = reachableTiles.filter(pos => {
@@ -179,13 +204,26 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     return dist > 8;
   });
   
+  let stairPos: Position;
   if (farTiles.length > 0) {
-    const stairPos = farTiles[Math.floor(Math.random() * farTiles.length)];
-    grid[stairPos.y][stairPos.x].type = 'stairs';
+    stairPos = farTiles[Math.floor(Math.random() * farTiles.length)];
   } else if (reachableTiles.length > 0) {
-    const stairPos = reachableTiles[Math.floor(Math.random() * reachableTiles.length)];
-    grid[stairPos.y][stairPos.x].type = 'stairs';
+    stairPos = reachableTiles[Math.floor(Math.random() * reachableTiles.length)];
+  } else {
+    // Fallback: force a position in the bottom-right area and carve a path to it
+    stairPos = { x: GRID_SIZE - 5, y: GRID_SIZE - 5 };
+    // Carve a guaranteed path from spawn to stairs
+    let cx = 20, cy = 20;
+    while (cx !== stairPos.x || cy !== stairPos.y) {
+      grid[cy][cx].type = 'floor';
+      if (cx < stairPos.x) cx++;
+      else if (cx > stairPos.x) cx--;
+      else if (cy < stairPos.y) cy++;
+      else if (cy > stairPos.y) cy--;
+    }
   }
+  
+  grid[stairPos.y][stairPos.x].type = 'stairs';
 
   return grid;
 };
