@@ -370,8 +370,8 @@ export const moveMonsters = (monsters: Monster[], playerPos: Position, grid: Cel
     const dy = playerPos.y - monster.position.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
-    // Only move if player is within range
-    if (distance > 8) return monster;
+    // Only move if player is within range and not already adjacent (distance 1 means adjacent)
+    if (distance > 8 || distance <= 1.5) return monster;
 
     // Simple pathfinding - move towards player
     const moveX = dx !== 0 ? Math.sign(dx) : 0;
@@ -379,8 +379,16 @@ export const moveMonsters = (monsters: Monster[], playerPos: Position, grid: Cel
 
     // Try moving in preferred direction
     let newPos = { x: monster.position.x + moveX, y: monster.position.y };
+    // Don't move onto player's position or into walls/other monsters
+    if (newPos.x === playerPos.x && newPos.y === playerPos.y) {
+      return monster;
+    }
     if (!canMoveTo(newPos, grid) || getMonsterAt(newPos, monsters)) {
       newPos = { x: monster.position.x, y: monster.position.y + moveY };
+      // Don't move onto player's position
+      if (newPos.x === playerPos.x && newPos.y === playerPos.y) {
+        return monster;
+      }
       if (!canMoveTo(newPos, grid) || getMonsterAt(newPos, monsters)) {
         return monster; // Can't move
       }
