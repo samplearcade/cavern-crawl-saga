@@ -1,10 +1,10 @@
 import { GameState, Player, Monster, Cell, Position } from '@/types/game';
 
-const GRID_SIZE = 20;
+const GRID_SIZE = 40;
 
 export const createInitialPlayer = (): Player => ({
   id: 'player',
-  position: { x: 10, y: 10 },
+  position: { x: 20, y: 20 },
   hp: 30,
   maxHp: 30,
   attack: 5,
@@ -164,19 +164,19 @@ export const generateCave = (depth: number = 1): Cell[][] => {
   }
 
   // Ensure center area is floor (player spawn)
-  for (let y = 8; y < 12; y++) {
-    for (let x = 8; x < 12; x++) {
+  for (let y = 18; y < 22; y++) {
+    for (let x = 18; x < 22; x++) {
       grid[y][x].type = 'floor';
     }
   }
 
   // Get all reachable tiles from center
-  const reachableTiles = getReachableTiles(grid, { x: 10, y: 10 });
+  const reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
   
   // Place stairs in a reachable tile far from center
   const farTiles = reachableTiles.filter(pos => {
-    const dist = Math.sqrt(Math.pow(pos.x - 10, 2) + Math.pow(pos.y - 10, 2));
-    return dist > 5;
+    const dist = Math.sqrt(Math.pow(pos.x - 20, 2) + Math.pow(pos.y - 20, 2));
+    return dist > 8;
   });
   
   if (farTiles.length > 0) {
@@ -212,12 +212,12 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
   const monsters: Monster[] = [];
   
   // Get only reachable floor tiles
-  const reachableTiles = getReachableTiles(grid, { x: 10, y: 10 });
+  const reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
   
   // Filter out tiles too close to player spawn
   const validTiles = reachableTiles.filter(pos => {
-    const dist = Math.abs(pos.x - 10) + Math.abs(pos.y - 10);
-    return dist > 4;
+    const dist = Math.abs(pos.x - 20) + Math.abs(pos.y - 20);
+    return dist > 6;
   });
 
   const monsterTypes: Array<{ type: Monster['type']; minDepth: number; hp: number; attack: number; defense: number; xpBase: number; color: string; symbol: string }> = [
