@@ -163,39 +163,76 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     });
   }
 
-  // Ensure center area is floor (player spawn)
-  for (let y = 18; y < 22; y++) {
-    for (let x = 18; x < 22; x++) {
+  // Ensure center area is floor (player spawn) - larger area
+  for (let y = 17; y < 23; y++) {
+    for (let x = 17; x < 23; x++) {
       grid[y][x].type = 'floor';
+    }
+  }
+
+  // Always carve guaranteed paths from spawn in 8 directions to ensure connectivity
+  const directions = [
+    { dx: 1, dy: 0 },   // right
+    { dx: -1, dy: 0 },  // left
+    { dx: 0, dy: 1 },   // down
+    { dx: 0, dy: -1 },  // up
+    { dx: 1, dy: 1 },   // down-right
+    { dx: -1, dy: 1 },  // down-left
+    { dx: 1, dy: -1 },  // up-right
+    { dx: -1, dy: -1 }, // up-left
+  ];
+
+  for (const dir of directions) {
+    let x = 20;
+    let y = 20;
+    const distance = 8 + Math.floor(Math.random() * 8);
+    
+    for (let step = 0; step < distance; step++) {
+      x += dir.dx;
+      y += dir.dy;
+      
+      if (x >= 2 && x < GRID_SIZE - 2 && y >= 2 && y < GRID_SIZE - 2) {
+        // Carve a 3x3 area for wider paths
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
+              grid[ny][nx].type = 'floor';
+            }
+          }
+        }
+      }
     }
   }
 
   // Get all reachable tiles from center
   let reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
   
-  // If not enough reachable tiles, carve out more paths
-  if (reachableTiles.length < 50) {
-    // Carve random paths from center to edges
-    for (let i = 0; i < 4; i++) {
-      const angle = (Math.PI * 2 * i) / 4 + (Math.random() * Math.PI / 4);
-      const distance = 10 + Math.random() * 10;
-      let x = 20;
-      let y = 20;
+  // Ensure minimum playable area - if still too small, carve more
+  let attempts = 0;
+  while (reachableTiles.length < 200 && attempts < 5) {
+    // Carve additional random paths
+    for (let i = 0; i < 8; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 12 + Math.random() * 10;
       
       for (let step = 0; step < distance; step++) {
-        x = Math.round(20 + Math.cos(angle) * step);
-        y = Math.round(20 + Math.sin(angle) * step);
-        if (x >= 1 && x < GRID_SIZE - 1 && y >= 1 && y < GRID_SIZE - 1) {
+        const x = Math.round(20 + Math.cos(angle) * step);
+        const y = Math.round(20 + Math.sin(angle) * step);
+        
+        if (x >= 2 && x < GRID_SIZE - 2 && y >= 2 && y < GRID_SIZE - 2) {
+          // Carve 2x2 areas
           grid[y][x].type = 'floor';
-          // Also carve adjacent tiles for wider paths
           grid[y][x + 1].type = 'floor';
           grid[y + 1][x].type = 'floor';
+          grid[y + 1][x + 1].type = 'floor';
         }
       }
     }
     
-    // Recalculate reachable tiles
     reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+    attempts++;
   }
   
   // Place stairs in a reachable tile far from center
