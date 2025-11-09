@@ -291,50 +291,105 @@ export const Game = () => {
     toast.success('New adventure begins!');
   };
 
-  // Keyboard controls
+  // Keyboard controls with diagonal movement support
   useEffect(() => {
+    const pressedKeys = new Set<string>();
+    let moveTimeout: NodeJS.Timeout | null = null;
+
+    const processMovement = () => {
+      if (gameState.gameOver || pressedKeys.size === 0) return;
+
+      let dx = 0;
+      let dy = 0;
+
+      // Check vertical movement
+      if (pressedKeys.has('ArrowUp') || pressedKeys.has('w') || pressedKeys.has('k')) {
+        dy = -1;
+      } else if (pressedKeys.has('ArrowDown') || pressedKeys.has('s') || pressedKeys.has('j')) {
+        dy = 1;
+      }
+
+      // Check horizontal movement
+      if (pressedKeys.has('ArrowLeft') || pressedKeys.has('a') || pressedKeys.has('h')) {
+        dx = -1;
+      } else if (pressedKeys.has('ArrowRight') || pressedKeys.has('d') || pressedKeys.has('l')) {
+        dx = 1;
+      }
+
+      // Execute move if there's any direction
+      if (dx !== 0 || dy !== 0) {
+        handleMove(dx, dy);
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (gameState.gameOver) return;
 
-      switch (e.key) {
-        case 'ArrowUp':
-        case 'w':
-        case 'k':
-          e.preventDefault();
-          handleMove(0, -1);
-          break;
-        case 'ArrowDown':
-        case 's':
-        case 'j':
-          e.preventDefault();
-          handleMove(0, 1);
-          break;
-        case 'ArrowLeft':
-        case 'a':
-        case 'h':
-          e.preventDefault();
-          handleMove(-1, 0);
-          break;
-        case 'ArrowRight':
-        case 'd':
-        case 'l':
-          e.preventDefault();
-          handleMove(1, 0);
-          break;
-        case '.':
-        case ' ':
-          e.preventDefault();
-          handleMove(0, 0);
-          break;
-        case '>':
-          e.preventDefault();
-          handleDescend();
-          break;
+      const key = e.key;
+      
+      // Movement keys
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'h', 'j', 'k', 'l'].includes(key)) {
+        e.preventDefault();
+        
+        // Add key to pressed set
+        const wasEmpty = pressedKeys.size === 0;
+        pressedKeys.add(key);
+        
+        // Process movement immediately on first key or direction change
+        if (wasEmpty || !moveTimeout) {
+          processMovement();
+          
+          // Set up repeat movement with delay
+          if (moveTimeout) clearTimeout(moveTimeout);
+          moveTimeout = setTimeout(() => {
+            moveTimeout = setInterval(processMovement, 150);
+          }, 250);
+        }
+      } else if (key === '.' || key === ' ') {
+        e.preventDefault();
+        handleMove(0, 0);
+      } else if (key === '>') {
+        e.preventDefault();
+        handleDescend();
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const key = e.key;
+      
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'h', 'j', 'k', 'l'].includes(key)) {
+        pressedKeys.delete(key);
+        
+        // Clear repeat if no keys pressed
+        if (pressedKeys.size === 0 && moveTimeout) {
+          clearTimeout(moveTimeout);
+          clearInterval(moveTimeout);
+          moveTimeout = null;
+        } else if (pressedKeys.size > 0) {
+          // Recalculate direction with remaining keys
+          if (moveTimeout) {
+            clearTimeout(moveTimeout);
+            clearInterval(moveTimeout);
+          }
+          processMovement();
+          moveTimeout = setTimeout(() => {
+            moveTimeout = setInterval(processMovement, 150);
+          }, 250);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      if (moveTimeout) {
+        clearTimeout(moveTimeout);
+        clearInterval(moveTimeout);
+      }
+    };
   }, [handleMove, handleDescend, gameState.gameOver]);
 
   const canDescend = gameState.grid[gameState.player.position.y]?.[gameState.player.position.x]?.type === 'stairs';

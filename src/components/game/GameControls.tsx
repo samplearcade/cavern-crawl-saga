@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button';
-import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, MoveUpRight, MoveUpLeft, MoveDownRight, MoveDownLeft } from 'lucide-react';
 
 interface GameControlsProps {
   onMove: (dx: number, dy: number) => void;
@@ -16,7 +16,14 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
       <h3 className="text-[10px] font-bold pixel-text text-center text-muted-foreground">Controls</h3>
       
       <div className="grid grid-cols-3 gap-1">
-        <div />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onMove(-1, -1)}
+          className="w-7 h-7 p-0"
+        >
+          <MoveUpLeft className="h-3 w-3" />
+        </Button>
         <Button
           size="sm"
           variant="secondary"
@@ -25,7 +32,14 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
         >
           <ArrowUp className="h-3 w-3" />
         </Button>
-        <div />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onMove(1, -1)}
+          className="w-7 h-7 p-0"
+        >
+          <MoveUpRight className="h-3 w-3" />
+        </Button>
         
         <Button
           size="sm"
@@ -52,7 +66,14 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
           <ArrowRight className="h-3 w-3" />
         </Button>
         
-        <div />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onMove(-1, 1)}
+          className="w-7 h-7 p-0"
+        >
+          <MoveDownLeft className="h-3 w-3" />
+        </Button>
         <Button
           size="sm"
           variant="secondary"
@@ -61,7 +82,14 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
         >
           <ArrowDown className="h-3 w-3" />
         </Button>
-        <div />
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => onMove(1, 1)}
+          className="w-7 h-7 p-0"
+        >
+          <MoveDownRight className="h-3 w-3" />
+        </Button>
       </div>
 
       <Button
@@ -74,7 +102,7 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
       </Button>
 
       <div className="text-[9px] text-muted-foreground space-y-0.5 pt-1.5 border-t border-border">
-        <div>• Arrow keys to move</div>
+        <div>• Arrow keys (diagonal too!)</div>
         <div>• Walk into monsters</div>
         <div>• Find stairs (›)</div>
       </div>
