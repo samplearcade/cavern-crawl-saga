@@ -294,7 +294,7 @@ export const Game = () => {
   // Keyboard controls with diagonal movement support
   useEffect(() => {
     const pressedKeys = new Set<string>();
-    let moveTimeout: NodeJS.Timeout | null = null;
+    let moveInterval: NodeJS.Timeout | null = null;
 
     const processMovement = () => {
       if (gameState.gameOver || pressedKeys.size === 0) return;
@@ -331,19 +331,17 @@ export const Game = () => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'h', 'j', 'k', 'l'].includes(key)) {
         e.preventDefault();
         
-        // Add key to pressed set
-        const wasEmpty = pressedKeys.size === 0;
+        // Prevent key repeat from creating duplicate entries
+        if (pressedKeys.has(key)) return;
+        
         pressedKeys.add(key);
         
-        // Process movement immediately on first key or direction change
-        if (wasEmpty || !moveTimeout) {
-          processMovement();
-          
-          // Set up repeat movement with delay
-          if (moveTimeout) clearTimeout(moveTimeout);
-          moveTimeout = setTimeout(() => {
-            moveTimeout = setInterval(processMovement, 150);
-          }, 250);
+        // Process movement immediately
+        processMovement();
+        
+        // Start continuous movement if not already running
+        if (!moveInterval) {
+          moveInterval = setInterval(processMovement, 120);
         }
       } else if (key === '.' || key === ' ') {
         e.preventDefault();
@@ -360,21 +358,10 @@ export const Game = () => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'h', 'j', 'k', 'l'].includes(key)) {
         pressedKeys.delete(key);
         
-        // Clear repeat if no keys pressed
-        if (pressedKeys.size === 0 && moveTimeout) {
-          clearTimeout(moveTimeout);
-          clearInterval(moveTimeout);
-          moveTimeout = null;
-        } else if (pressedKeys.size > 0) {
-          // Recalculate direction with remaining keys
-          if (moveTimeout) {
-            clearTimeout(moveTimeout);
-            clearInterval(moveTimeout);
-          }
-          processMovement();
-          moveTimeout = setTimeout(() => {
-            moveTimeout = setInterval(processMovement, 150);
-          }, 250);
+        // If no movement keys are pressed, stop the interval
+        if (pressedKeys.size === 0 && moveInterval) {
+          clearInterval(moveInterval);
+          moveInterval = null;
         }
       }
     };
@@ -385,9 +372,8 @@ export const Game = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      if (moveTimeout) {
-        clearTimeout(moveTimeout);
-        clearInterval(moveTimeout);
+      if (moveInterval) {
+        clearInterval(moveInterval);
       }
     };
   }, [handleMove, handleDescend, gameState.gameOver]);
