@@ -52,13 +52,28 @@ const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
   return reachable;
 };
 
-// Determine cave style based on depth
-type CaveStyle = 'cavern' | 'tunnels' | 'rooms';
+// Determine cave style based on depth - more variety
+type CaveStyle = 'cavern' | 'tunnels' | 'rooms' | 'maze' | 'mixed';
 const getCaveStyle = (depth: number): CaveStyle => {
   const roll = Math.random();
-  if (depth <= 2) return 'cavern';
-  if (depth <= 5) return roll < 0.5 ? 'cavern' : 'tunnels';
-  return roll < 0.33 ? 'cavern' : roll < 0.66 ? 'tunnels' : 'rooms';
+  if (depth <= 2) {
+    return roll < 0.7 ? 'cavern' : 'tunnels';
+  } else if (depth <= 4) {
+    if (roll < 0.35) return 'cavern';
+    if (roll < 0.65) return 'tunnels';
+    return 'rooms';
+  } else if (depth <= 7) {
+    if (roll < 0.25) return 'cavern';
+    if (roll < 0.50) return 'tunnels';
+    if (roll < 0.75) return 'rooms';
+    return 'maze';
+  } else {
+    if (roll < 0.2) return 'cavern';
+    if (roll < 0.4) return 'tunnels';
+    if (roll < 0.6) return 'rooms';
+    if (roll < 0.8) return 'maze';
+    return 'mixed';
+  }
 };
 
 export const generateCave = (depth: number = 1): Cell[][] => {
@@ -75,13 +90,13 @@ export const generateCave = (depth: number = 1): Cell[][] => {
   if (style === 'rooms') {
     // Generate rooms connected by corridors
     const rooms: Array<{ x: number; y: number; width: number; height: number }> = [];
-    const numRooms = 4 + Math.floor(Math.random() * 3);
+    const numRooms = 5 + Math.floor(Math.random() * 4);
     
     for (let i = 0; i < numRooms; i++) {
-      const width = 3 + Math.floor(Math.random() * 4);
-      const height = 3 + Math.floor(Math.random() * 4);
-      const x = 2 + Math.floor(Math.random() * (GRID_SIZE - width - 4));
-      const y = 2 + Math.floor(Math.random() * (GRID_SIZE - height - 4));
+      const width = 4 + Math.floor(Math.random() * 6);
+      const height = 4 + Math.floor(Math.random() * 6);
+      const x = 3 + Math.floor(Math.random() * (GRID_SIZE - width - 6));
+      const y = 3 + Math.floor(Math.random() * (GRID_SIZE - height - 6));
       
       // Carve out room
       for (let ry = y; ry < y + height; ry++) {
@@ -92,7 +107,7 @@ export const generateCave = (depth: number = 1): Cell[][] => {
       
       rooms.push({ x, y, width, height });
       
-      // Connect to previous room with corridor
+      // Connect to previous room with L-shaped corridor
       if (i > 0) {
         const prevRoom = rooms[i - 1];
         const prevCenterX = Math.floor(prevRoom.x + prevRoom.width / 2);
@@ -100,34 +115,51 @@ export const generateCave = (depth: number = 1): Cell[][] => {
         const centerX = Math.floor(x + width / 2);
         const centerY = Math.floor(y + height / 2);
         
-        // Horizontal corridor
-        const minX = Math.min(prevCenterX, centerX);
-        const maxX = Math.max(prevCenterX, centerX);
-        for (let cx = minX; cx <= maxX; cx++) {
-          grid[prevCenterY][cx].type = 'floor';
-        }
-        
-        // Vertical corridor
-        const minY = Math.min(prevCenterY, centerY);
-        const maxY = Math.max(prevCenterY, centerY);
-        for (let cy = minY; cy <= maxY; cy++) {
-          grid[cy][centerX].type = 'floor';
+        // Random L-shape direction
+        if (Math.random() < 0.5) {
+          // Horizontal then vertical
+          const minX = Math.min(prevCenterX, centerX);
+          const maxX = Math.max(prevCenterX, centerX);
+          for (let cx = minX; cx <= maxX; cx++) {
+            grid[prevCenterY][cx].type = 'floor';
+            if (prevCenterY > 0) grid[prevCenterY - 1][cx].type = 'floor';
+          }
+          const minY = Math.min(prevCenterY, centerY);
+          const maxY = Math.max(prevCenterY, centerY);
+          for (let cy = minY; cy <= maxY; cy++) {
+            grid[cy][centerX].type = 'floor';
+            if (centerX > 0) grid[cy][centerX - 1].type = 'floor';
+          }
+        } else {
+          // Vertical then horizontal
+          const minY = Math.min(prevCenterY, centerY);
+          const maxY = Math.max(prevCenterY, centerY);
+          for (let cy = minY; cy <= maxY; cy++) {
+            grid[cy][prevCenterX].type = 'floor';
+            if (prevCenterX > 0) grid[cy][prevCenterX - 1].type = 'floor';
+          }
+          const minX = Math.min(prevCenterX, centerX);
+          const maxX = Math.max(prevCenterX, centerX);
+          for (let cx = minX; cx <= maxX; cx++) {
+            grid[centerY][cx].type = 'floor';
+            if (centerY > 0) grid[centerY - 1][cx].type = 'floor';
+          }
         }
       }
     }
   } else if (style === 'tunnels') {
-    // Generate narrow winding tunnels
-    const openness = 0.22 + (Math.random() * 0.05);
+    // Narrow winding tunnels
+    const openness = 0.20 + (Math.random() * 0.08);
     const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
       Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
     );
     
-    // More iterations for tighter tunnels
-    for (let i = 0; i < 6; i++) {
+    const iterations = 5 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < iterations; i++) {
       const newGrid = randomGrid.map((row, y) =>
         row.map((_, x) => {
           const neighbors = countNeighbors(randomGrid, x, y);
-          return neighbors >= 6 || (i < 4 && neighbors >= 5);
+          return neighbors >= 6 || (i < 3 && neighbors >= 5);
         })
       );
       randomGrid.splice(0, randomGrid.length, ...newGrid);
@@ -138,9 +170,68 @@ export const generateCave = (depth: number = 1): Cell[][] => {
         grid[y][x].type = isWall ? 'wall' : 'floor';
       });
     });
+  } else if (style === 'maze') {
+    // Maze-like structure with many winding paths
+    const openness = 0.28 + (Math.random() * 0.08);
+    const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
+      Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
+    );
+    
+    for (let i = 0; i < 4; i++) {
+      const newGrid = randomGrid.map((row, y) =>
+        row.map((_, x) => {
+          const neighbors = countNeighbors(randomGrid, x, y);
+          return neighbors >= 5 || (i < 2 && neighbors >= 4);
+        })
+      );
+      randomGrid.splice(0, randomGrid.length, ...newGrid);
+    }
+    
+    randomGrid.forEach((row, y) => {
+      row.forEach((isWall, x) => {
+        grid[y][x].type = isWall ? 'wall' : 'floor';
+      });
+    });
+  } else if (style === 'mixed') {
+    // Combination of rooms and organic caves
+    const openness = 0.38 + (Math.random() * 0.12);
+    const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
+      Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
+    );
+    
+    for (let i = 0; i < 4; i++) {
+      const newGrid = randomGrid.map((row, y) =>
+        row.map((_, x) => {
+          const neighbors = countNeighbors(randomGrid, x, y);
+          return neighbors >= 5 || (i < 2 && neighbors >= 4);
+        })
+      );
+      randomGrid.splice(0, randomGrid.length, ...newGrid);
+    }
+    
+    randomGrid.forEach((row, y) => {
+      row.forEach((isWall, x) => {
+        grid[y][x].type = isWall ? 'wall' : 'floor';
+      });
+    });
+    
+    // Add some rectangular rooms
+    const numRooms = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < numRooms; i++) {
+      const width = 5 + Math.floor(Math.random() * 5);
+      const height = 5 + Math.floor(Math.random() * 5);
+      const x = 3 + Math.floor(Math.random() * (GRID_SIZE - width - 6));
+      const y = 3 + Math.floor(Math.random() * (GRID_SIZE - height - 6));
+      
+      for (let ry = y; ry < y + height; ry++) {
+        for (let rx = x; rx < x + width; rx++) {
+          grid[ry][rx].type = 'floor';
+        }
+      }
+    }
   } else {
-    // Open cavern style (original algorithm)
-    const openness = 0.35 + (Math.random() * 0.15);
+    // Open cavern style
+    const openness = 0.38 + (Math.random() * 0.14);
     const randomGrid = Array(GRID_SIZE).fill(null).map(() =>
       Array(GRID_SIZE).fill(null).map(() => Math.random() > openness)
     );
@@ -163,38 +254,36 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     });
   }
 
-  // Ensure center area is floor (player spawn) - larger area
-  for (let y = 17; y < 23; y++) {
-    for (let x = 17; x < 23; x++) {
+  // Ensure center spawn area is floor
+  for (let y = 18; y < 22; y++) {
+    for (let x = 18; x < 22; x++) {
       grid[y][x].type = 'floor';
     }
   }
 
-  // Always carve guaranteed paths from spawn in 8 directions to ensure connectivity
-  const directions = [
-    { dx: 1, dy: 0 },   // right
-    { dx: -1, dy: 0 },  // left
-    { dx: 0, dy: 1 },   // down
-    { dx: 0, dy: -1 },  // up
-    { dx: 1, dy: 1 },   // down-right
-    { dx: -1, dy: 1 },  // down-left
-    { dx: 1, dy: -1 },  // up-right
-    { dx: -1, dy: -1 }, // up-left
-  ];
-
-  for (const dir of directions) {
+  // Carve random paths instead of predictable radial pattern
+  const numPaths = 3 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < numPaths; i++) {
+    // Random starting angle and distance
+    const angle = Math.random() * Math.PI * 2;
+    const baseDistance = 10 + Math.random() * 12;
+    
     let x = 20;
     let y = 20;
-    const distance = 8 + Math.floor(Math.random() * 8);
     
-    for (let step = 0; step < distance; step++) {
-      x += dir.dx;
-      y += dir.dy;
+    for (let step = 0; step < baseDistance; step++) {
+      // Add some wandering to the path
+      const angleVariation = (Math.random() - 0.5) * 0.4;
+      const currentAngle = angle + angleVariation * step;
+      
+      x = Math.round(20 + Math.cos(currentAngle) * step);
+      y = Math.round(20 + Math.sin(currentAngle) * step);
       
       if (x >= 2 && x < GRID_SIZE - 2 && y >= 2 && y < GRID_SIZE - 2) {
-        // Carve a 3x3 area for wider paths
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
+        // Randomly sized path width
+        const pathWidth = Math.random() < 0.6 ? 1 : 2;
+        for (let dy = -pathWidth; dy <= pathWidth; dy++) {
+          for (let dx = -pathWidth; dx <= pathWidth; dx++) {
             const nx = x + dx;
             const ny = y + dy;
             if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
