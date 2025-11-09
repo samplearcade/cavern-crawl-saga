@@ -254,34 +254,62 @@ export const generateCave = (depth: number = 1): Cell[][] => {
     });
   }
 
-  // Ensure center spawn area is floor
-  for (let y = 18; y < 22; y++) {
-    for (let x = 18; x < 22; x++) {
+  // Ensure large center spawn area is floor (8x8)
+  for (let y = 16; y < 24; y++) {
+    for (let x = 16; x < 24; x++) {
       grid[y][x].type = 'floor';
     }
   }
 
-  // Carve random paths instead of predictable radial pattern
-  const numPaths = 3 + Math.floor(Math.random() * 4);
-  for (let i = 0; i < numPaths; i++) {
-    // Random starting angle and distance
-    const angle = Math.random() * Math.PI * 2;
-    const baseDistance = 10 + Math.random() * 12;
+  // Carve guaranteed wide paths in 8 directions from spawn
+  const directions = [
+    { angle: 0, distance: 15 },           // East
+    { angle: Math.PI / 4, distance: 15 }, // Northeast
+    { angle: Math.PI / 2, distance: 15 }, // North
+    { angle: 3 * Math.PI / 4, distance: 15 }, // Northwest
+    { angle: Math.PI, distance: 15 },     // West
+    { angle: 5 * Math.PI / 4, distance: 15 }, // Southwest
+    { angle: 3 * Math.PI / 2, distance: 15 }, // South
+    { angle: 7 * Math.PI / 4, distance: 15 }, // Southeast
+  ];
+
+  for (const dir of directions) {
+    const angle = dir.angle + (Math.random() - 0.5) * 0.3; // Slight angle variation
+    const distance = dir.distance + Math.floor(Math.random() * 8);
     
-    let x = 20;
-    let y = 20;
-    
-    for (let step = 0; step < baseDistance; step++) {
-      // Add some wandering to the path
-      const angleVariation = (Math.random() - 0.5) * 0.4;
-      const currentAngle = angle + angleVariation * step;
+    for (let step = 0; step < distance; step++) {
+      const x = Math.round(20 + Math.cos(angle) * step);
+      const y = Math.round(20 + Math.sin(angle) * step);
       
-      x = Math.round(20 + Math.cos(currentAngle) * step);
-      y = Math.round(20 + Math.sin(currentAngle) * step);
+      if (x >= 3 && x < GRID_SIZE - 3 && y >= 3 && y < GRID_SIZE - 3) {
+        // Carve 4x4 areas to ensure wide passages
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
+              grid[ny][nx].type = 'floor';
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Add additional random connecting paths for more variety
+  const numExtraPaths = 4 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < numExtraPaths; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 12 + Math.random() * 12;
+    
+    for (let step = 0; step < distance; step++) {
+      const angleWander = angle + (Math.random() - 0.5) * 0.6 * (step / distance);
+      const x = Math.round(20 + Math.cos(angleWander) * step);
+      const y = Math.round(20 + Math.sin(angleWander) * step);
       
       if (x >= 2 && x < GRID_SIZE - 2 && y >= 2 && y < GRID_SIZE - 2) {
-        // Randomly sized path width
-        const pathWidth = Math.random() < 0.6 ? 1 : 2;
+        // Variable width paths
+        const pathWidth = 1 + Math.floor(Math.random() * 2);
         for (let dy = -pathWidth; dy <= pathWidth; dy++) {
           for (let dx = -pathWidth; dx <= pathWidth; dx++) {
             const nx = x + dx;
@@ -298,24 +326,29 @@ export const generateCave = (depth: number = 1): Cell[][] => {
   // Get all reachable tiles from center
   let reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
   
-  // Ensure minimum playable area - if still too small, carve more
+  // Ensure minimum playable area - if still too small, carve more aggressively
   let attempts = 0;
-  while (reachableTiles.length < 200 && attempts < 5) {
-    // Carve additional random paths
-    for (let i = 0; i < 8; i++) {
+  while (reachableTiles.length < 300 && attempts < 8) {
+    // Carve additional wide paths in all directions
+    for (let i = 0; i < 12; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const distance = 12 + Math.random() * 10;
+      const distance = 15 + Math.random() * 15;
       
       for (let step = 0; step < distance; step++) {
         const x = Math.round(20 + Math.cos(angle) * step);
         const y = Math.round(20 + Math.sin(angle) * step);
         
-        if (x >= 2 && x < GRID_SIZE - 2 && y >= 2 && y < GRID_SIZE - 2) {
-          // Carve 2x2 areas
-          grid[y][x].type = 'floor';
-          grid[y][x + 1].type = 'floor';
-          grid[y + 1][x].type = 'floor';
-          grid[y + 1][x + 1].type = 'floor';
+        if (x >= 3 && x < GRID_SIZE - 3 && y >= 3 && y < GRID_SIZE - 3) {
+          // Carve 5x5 areas for guaranteed connectivity
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE) {
+                grid[ny][nx].type = 'floor';
+              }
+            }
+          }
         }
       }
     }
