@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Player, Monster } from '@/types/game';
 import {
   createInitialPlayer,
@@ -291,28 +291,29 @@ export const Game = () => {
     toast.success('New adventure begins!');
   };
 
+  // Use refs to persist key state across re-renders
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const moveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
   // Keyboard controls with diagonal movement support
   useEffect(() => {
-    const pressedKeys = new Set<string>();
-    let moveInterval: NodeJS.Timeout | null = null;
-
     const processMovement = () => {
-      if (gameState.gameOver || pressedKeys.size === 0) return;
+      if (gameState.gameOver || pressedKeysRef.current.size === 0) return;
 
       let dx = 0;
       let dy = 0;
 
       // Check vertical movement
-      if (pressedKeys.has('ArrowUp') || pressedKeys.has('w') || pressedKeys.has('k')) {
+      if (pressedKeysRef.current.has('ArrowUp') || pressedKeysRef.current.has('w') || pressedKeysRef.current.has('k')) {
         dy = -1;
-      } else if (pressedKeys.has('ArrowDown') || pressedKeys.has('s') || pressedKeys.has('j')) {
+      } else if (pressedKeysRef.current.has('ArrowDown') || pressedKeysRef.current.has('s') || pressedKeysRef.current.has('j')) {
         dy = 1;
       }
 
       // Check horizontal movement
-      if (pressedKeys.has('ArrowLeft') || pressedKeys.has('a') || pressedKeys.has('h')) {
+      if (pressedKeysRef.current.has('ArrowLeft') || pressedKeysRef.current.has('a') || pressedKeysRef.current.has('h')) {
         dx = -1;
-      } else if (pressedKeys.has('ArrowRight') || pressedKeys.has('d') || pressedKeys.has('l')) {
+      } else if (pressedKeysRef.current.has('ArrowRight') || pressedKeysRef.current.has('d') || pressedKeysRef.current.has('l')) {
         dx = 1;
       }
 
@@ -332,16 +333,16 @@ export const Game = () => {
         e.preventDefault();
         
         // Prevent key repeat from creating duplicate entries
-        if (pressedKeys.has(key)) return;
+        if (pressedKeysRef.current.has(key)) return;
         
-        pressedKeys.add(key);
+        pressedKeysRef.current.add(key);
         
         // Process movement immediately
         processMovement();
         
         // Start continuous movement if not already running
-        if (!moveInterval) {
-          moveInterval = setInterval(processMovement, 120);
+        if (!moveIntervalRef.current) {
+          moveIntervalRef.current = setInterval(processMovement, 120);
         }
       } else if (key === '.' || key === ' ') {
         e.preventDefault();
@@ -356,12 +357,12 @@ export const Game = () => {
       const key = e.key;
       
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'h', 'j', 'k', 'l'].includes(key)) {
-        pressedKeys.delete(key);
+        pressedKeysRef.current.delete(key);
         
         // If no movement keys are pressed, stop the interval
-        if (pressedKeys.size === 0 && moveInterval) {
-          clearInterval(moveInterval);
-          moveInterval = null;
+        if (pressedKeysRef.current.size === 0 && moveIntervalRef.current) {
+          clearInterval(moveIntervalRef.current);
+          moveIntervalRef.current = null;
         }
       }
     };
@@ -372,8 +373,9 @@ export const Game = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      if (moveInterval) {
-        clearInterval(moveInterval);
+      if (moveIntervalRef.current) {
+        clearInterval(moveIntervalRef.current);
+        moveIntervalRef.current = null;
       }
     };
   }, [handleMove, handleDescend, gameState.gameOver]);
