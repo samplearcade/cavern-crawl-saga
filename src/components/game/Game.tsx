@@ -291,14 +291,24 @@ export const Game = () => {
     toast.success('New adventure begins!');
   };
 
-  // Use refs to persist key state across re-renders
+  // Use refs to persist key state and functions across re-renders
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const moveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const handleMoveRef = useRef(handleMove);
+  const handleDescendRef = useRef(handleDescend);
+  const gameOverRef = useRef(gameState.gameOver);
+
+  // Update refs on each render
+  useEffect(() => {
+    handleMoveRef.current = handleMove;
+    handleDescendRef.current = handleDescend;
+    gameOverRef.current = gameState.gameOver;
+  });
 
   // Keyboard controls with diagonal movement support
   useEffect(() => {
     const processMovement = () => {
-      if (gameState.gameOver || pressedKeysRef.current.size === 0) return;
+      if (gameOverRef.current || pressedKeysRef.current.size === 0) return;
 
       let dx = 0;
       let dy = 0;
@@ -319,12 +329,12 @@ export const Game = () => {
 
       // Execute move if there's any direction
       if (dx !== 0 || dy !== 0) {
-        handleMove(dx, dy);
+        handleMoveRef.current(dx, dy);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (gameState.gameOver) return;
+      if (gameOverRef.current) return;
 
       const key = e.key;
       
@@ -346,10 +356,10 @@ export const Game = () => {
         }
       } else if (key === '.' || key === ' ') {
         e.preventDefault();
-        handleMove(0, 0);
+        handleMoveRef.current(0, 0);
       } else if (key === '>') {
         e.preventDefault();
-        handleDescend();
+        handleDescendRef.current();
       }
     };
 
@@ -378,7 +388,7 @@ export const Game = () => {
         moveIntervalRef.current = null;
       }
     };
-  }, [handleMove, handleDescend, gameState.gameOver]);
+  }, []); // Empty dependency array - only run once on mount
 
   const canDescend = gameState.grid[gameState.player.position.y]?.[gameState.player.position.x]?.type === 'stairs';
 
