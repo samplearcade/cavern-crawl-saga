@@ -23,7 +23,9 @@ export interface Player extends Entity {
 
 export interface Monster extends Entity {
   xpReward: number;
-  type: 'goblin' | 'orc' | 'troll' | 'dragon';
+  type: 'goblin' | 'orc' | 'troll' | 'dragon' | 'boss';
+  isBoss?: boolean;
+  bossType?: 'crystal_guardian' | 'fungal_overmind' | 'cave_wyrm' | 'abyssal_horror' | 'void_tyrant';
 }
 
 export type CellType = 'floor' | 'wall' | 'stairs';

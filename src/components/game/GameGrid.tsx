@@ -21,32 +21,32 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
   const getCellContent = (x: number, y: number) => {
     // Player
     if (player.position.x === x && player.position.y === y) {
-      return { symbol: player.symbol, color: player.color, name: player.name };
+      return { symbol: player.symbol, color: player.color, name: player.name, isBoss: false };
     }
 
     // Monsters
     const monster = monsters.find(m => m.position.x === x && m.position.y === y);
     if (monster && grid[y][x].visible) {
-      return { symbol: monster.symbol, color: monster.color, name: monster.name };
+      return { symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false };
     }
 
     // Terrain
     const cell = grid[y][x];
     if (!cell.explored) {
-      return { symbol: ' ', color: 'hsl(var(--background))', name: 'Unknown' };
+      return { symbol: ' ', color: 'hsl(var(--background))', name: 'Unknown', isBoss: false };
     }
 
     if (!cell.visible) {
       // Explored but not visible - darker
-      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall' };
-      if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs' };
-      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor' };
+      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall', isBoss: false };
+      if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs', isBoss: false };
+      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor', isBoss: false };
     }
 
     // Visible
-    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall' };
-    if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down' };
-    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor' };
+    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall', isBoss: false };
+    if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down', isBoss: false };
+    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor', isBoss: false };
   };
 
   return (
@@ -78,16 +78,24 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
             return (
               <div
                 key={`${x}-${y}`}
-                className={`w-4 h-4 flex items-center justify-center text-xs pixel-text transition-all ${
+                className={`w-4 h-4 flex items-center justify-center text-xs pixel-text transition-all relative ${
                   isPlayer ? 'torch-flicker' : ''
-                }`}
+                } ${content.isBoss ? 'boss-glow' : ''}`}
                 style={{ 
                   color: content.color,
                   opacity: isVisible ? brightness : 0.3,
+                  fontSize: content.isBoss ? '1.2rem' : undefined,
+                  fontWeight: content.isBoss ? 'bold' : undefined,
                 }}
                 title={content.name}
               >
-                {content.symbol}
+                {content.isBoss && (
+                  <div className="absolute inset-0 animate-pulse" style={{
+                    background: `radial-gradient(circle, ${content.color} 0%, transparent 70%)`,
+                    opacity: 0.3,
+                  }} />
+                )}
+                <span className="relative z-10">{content.symbol}</span>
               </div>
             );
           })

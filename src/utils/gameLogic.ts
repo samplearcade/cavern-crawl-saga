@@ -404,7 +404,109 @@ const countNeighbors = (grid: boolean[][], x: number, y: number): number => {
   return count;
 };
 
+const generateBoss = (depth: number, grid: Cell[][]): Monster => {
+  // Get reachable tiles far from spawn
+  const reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+  const farTiles = reachableTiles.filter(pos => {
+    const dist = Math.abs(pos.x - 20) + Math.abs(pos.y - 20);
+    return dist > 10;
+  });
+  
+  const position = farTiles.length > 0 
+    ? farTiles[Math.floor(Math.random() * farTiles.length)]
+    : { x: 30, y: 30 };
+
+  // Boss types based on depth
+  const bossTypes = [
+    {
+      bossType: 'crystal_guardian' as const,
+      name: 'Crystal Guardian',
+      symbol: '◆',
+      color: 'hsl(200, 80%, 60%)',
+      hpMult: 4,
+      atkMult: 2,
+      defMult: 4,
+      xpMult: 5,
+      minDepth: 5,
+    },
+    {
+      bossType: 'fungal_overmind' as const,
+      name: 'Fungal Overmind',
+      symbol: '※',
+      color: 'hsl(100, 60%, 50%)',
+      hpMult: 3.5,
+      atkMult: 1.5,
+      defMult: 2,
+      xpMult: 5,
+      minDepth: 10,
+    },
+    {
+      bossType: 'cave_wyrm' as const,
+      name: 'Cave Wyrm',
+      symbol: '≈',
+      color: 'hsl(280, 70%, 55%)',
+      hpMult: 5,
+      atkMult: 2.5,
+      defMult: 3,
+      xpMult: 6,
+      minDepth: 15,
+    },
+    {
+      bossType: 'abyssal_horror' as const,
+      name: 'Abyssal Horror',
+      symbol: '☠',
+      color: 'hsl(0, 80%, 40%)',
+      hpMult: 6,
+      atkMult: 3,
+      defMult: 3,
+      xpMult: 7,
+      minDepth: 20,
+    },
+    {
+      bossType: 'void_tyrant' as const,
+      name: 'Void Tyrant',
+      symbol: '★',
+      color: 'hsl(270, 100%, 30%)',
+      hpMult: 7,
+      atkMult: 3.5,
+      defMult: 4,
+      xpMult: 10,
+      minDepth: 25,
+    },
+  ];
+
+  // Select appropriate boss for current depth
+  const availableBosses = bossTypes.filter(b => depth >= b.minDepth);
+  const bossType = availableBosses[availableBosses.length - 1]; // Use the highest tier available
+
+  const baseHp = 30 + depth * 3;
+  const baseAttack = 8 + Math.floor(depth / 2);
+  const baseDefense = 3 + Math.floor(depth / 3);
+  
+  return {
+    id: `boss-${depth}`,
+    position,
+    hp: Math.floor(baseHp * bossType.hpMult),
+    maxHp: Math.floor(baseHp * bossType.hpMult),
+    attack: Math.floor(baseAttack * bossType.atkMult),
+    defense: Math.floor(baseDefense * bossType.defMult),
+    xpReward: Math.floor((50 + depth * 5) * bossType.xpMult),
+    name: bossType.name,
+    symbol: bossType.symbol,
+    color: bossType.color,
+    type: 'boss',
+    isBoss: true,
+    bossType: bossType.bossType,
+  };
+};
+
 export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
+  // Boss level - spawn boss instead of regular monsters
+  if (depth % 5 === 0) {
+    const boss = generateBoss(depth, grid);
+    return [boss];
+  }
+
   const monsterCount = Math.min(3 + Math.floor(depth * 1.5), 12);
   const monsters: Monster[] = [];
   

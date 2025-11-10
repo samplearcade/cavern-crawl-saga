@@ -121,4 +121,19 @@ All colors MUST be HSL.
   .torch-glow-pulse {
     animation: torch-glow-pulse 3s ease-in-out infinite;
   }
+  
+  @keyframes boss-glow {
+    0%, 100% { 
+      filter: drop-shadow(0 0 8px currentColor) brightness(1.2);
+      transform: scale(1);
+    }
+    50% { 
+      filter: drop-shadow(0 0 16px currentColor) brightness(1.5);
+      transform: scale(1.1);
+    }
+  }
+
+  .boss-glow {
+    animation: boss-glow 2s ease-in-out infinite;
+  }
 }

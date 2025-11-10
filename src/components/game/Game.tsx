@@ -196,8 +196,18 @@ export const Game = () => {
       // Check if stepped on stairs - auto descend
       if (prev.grid[newPos.y][newPos.x].type === 'stairs') {
         const newDepth = prev.depth + 1;
-        addMessage(`You descend to depth ${newDepth}...`);
-        toast.success(`Depth ${newDepth} - Danger increases!`);
+        const isBossLevel = newDepth % 5 === 0;
+        
+        if (isBossLevel) {
+          addMessage(`⚠️ You descend to depth ${newDepth}... A powerful presence awaits!`);
+          toast.error(`BOSS LEVEL ${newDepth}!`, {
+            description: 'Prepare for a fierce battle!',
+            duration: 5000,
+          });
+        } else {
+          addMessage(`You descend to depth ${newDepth}...`);
+          toast.success(`Depth ${newDepth} - Danger increases!`);
+        }
 
         // Generate new level
         const newLevelGrid = generateCave(newDepth);
@@ -253,8 +263,18 @@ export const Game = () => {
     }
 
     const newDepth = gameState.depth + 1;
-    addMessage(`You descend to depth ${newDepth}...`);
-    toast.success(`Depth ${newDepth} - Danger increases!`);
+    const isBossLevel = newDepth % 5 === 0;
+    
+    if (isBossLevel) {
+      addMessage(`⚠️ You descend to depth ${newDepth}... A powerful presence awaits!`);
+      toast.error(`BOSS LEVEL ${newDepth}!`, {
+        description: 'Prepare for a fierce battle!',
+        duration: 5000,
+      });
+    } else {
+      addMessage(`You descend to depth ${newDepth}...`);
+      toast.success(`Depth ${newDepth} - Danger increases!`);
+    }
 
     // Generate new level
     const grid = generateCave(newDepth);
