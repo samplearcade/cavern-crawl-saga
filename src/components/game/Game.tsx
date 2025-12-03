@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { GameState, Player, Monster } from '@/types/game';
+import { GameState, Player, Monster, Direction } from '@/types/game';
 import {
   createInitialPlayer,
   generateCave,
@@ -101,6 +101,18 @@ export const Game = () => {
     };
   }, [gameState.depth]);
 
+  const getDirection = (dx: number, dy: number): Direction => {
+    if (dx === 0 && dy === -1) return 'up';
+    if (dx === 0 && dy === 1) return 'down';
+    if (dx === -1 && dy === 0) return 'left';
+    if (dx === 1 && dy === 0) return 'right';
+    if (dx === -1 && dy === -1) return 'up-left';
+    if (dx === 1 && dy === -1) return 'up-right';
+    if (dx === -1 && dy === 1) return 'down-left';
+    if (dx === 1 && dy === 1) return 'down-right';
+    return 'down';
+  };
+
   const handleMove = useCallback((dx: number, dy: number) => {
     if (gameState.gameOver) return;
 
@@ -110,9 +122,16 @@ export const Game = () => {
         y: prev.player.position.y + dy,
       };
 
+      // Update direction regardless of whether move succeeds
+      const newDirection = (dx !== 0 || dy !== 0) ? getDirection(dx, dy) : prev.player.direction;
+
       // Check if can move
       if (!canMoveTo(newPos, prev.grid)) {
-        return prev;
+        // Still update direction even if can't move
+        return {
+          ...prev,
+          player: { ...prev.player, direction: newDirection }
+        };
       }
 
       // Check for monster at new position
@@ -154,7 +173,7 @@ export const Game = () => {
           
           return {
             ...prev,
-            player: xpResult.player,
+            player: { ...xpResult.player, direction: newDirection },
             monsters: updatedMonsters,
             turn: prev.turn + 1,
           };
@@ -183,14 +202,14 @@ export const Game = () => {
         
         return {
           ...prev,
-          player: updatedPlayer,
+          player: { ...updatedPlayer, direction: newDirection },
           monsters: movedMonsters,
           turn: prev.turn + 1,
         };
       }
 
       // Normal movement
-      const updatedPlayer = { ...prev.player, position: newPos };
+      const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
       
       // Check if stepped on stairs - auto descend
