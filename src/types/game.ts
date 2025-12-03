@@ -15,10 +15,13 @@ export interface Entity {
   color: string;
 }
 
+export type Direction = 'up' | 'down' | 'left' | 'right' | 'up-left' | 'up-right' | 'down-left' | 'down-right';
+
 export interface Player extends Entity {
   level: number;
   xp: number;
   xpToNextLevel: number;
+  direction: Direction;
 }
 
 export interface Monster extends Entity {

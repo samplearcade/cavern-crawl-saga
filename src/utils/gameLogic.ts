@@ -15,6 +15,7 @@ export const createInitialPlayer = (): Player => ({
   name: 'Adventurer',
   symbol: '@',
   color: 'hsl(var(--player))',
+  direction: 'down',
 });
 
 // Flood fill to find all reachable tiles from start position

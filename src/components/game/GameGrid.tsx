@@ -1,8 +1,23 @@
-import { GameState } from '@/types/game';
+import { GameState, Direction } from '@/types/game';
+import playerSprite from '@/assets/player-squirrel.png';
 
 interface GameGridProps {
   gameState: GameState;
 }
+
+const getDirectionRotation = (direction: Direction): number => {
+  switch (direction) {
+    case 'up': return -90;
+    case 'down': return 90;
+    case 'left': return 180;
+    case 'right': return 0;
+    case 'up-left': return -135;
+    case 'up-right': return -45;
+    case 'down-left': return 135;
+    case 'down-right': return 45;
+    default: return 0;
+  }
+};
 
 export const GameGrid = ({ gameState }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
@@ -19,34 +34,34 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
   };
 
   const getCellContent = (x: number, y: number) => {
-    // Player
+    // Player - return null for symbol, we'll render image separately
     if (player.position.x === x && player.position.y === y) {
-      return { symbol: player.symbol, color: player.color, name: player.name, isBoss: false };
+      return { symbol: null, color: player.color, name: player.name, isBoss: false, isPlayer: true };
     }
 
     // Monsters
     const monster = monsters.find(m => m.position.x === x && m.position.y === y);
     if (monster && grid[y][x].visible) {
-      return { symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false };
+      return { symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false, isPlayer: false };
     }
 
     // Terrain
     const cell = grid[y][x];
     if (!cell.explored) {
-      return { symbol: ' ', color: 'hsl(var(--background))', name: 'Unknown', isBoss: false };
+      return { symbol: ' ', color: 'hsl(var(--background))', name: 'Unknown', isBoss: false, isPlayer: false };
     }
 
     if (!cell.visible) {
       // Explored but not visible - darker
-      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall', isBoss: false };
-      if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs', isBoss: false };
-      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor', isBoss: false };
+      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall', isBoss: false, isPlayer: false };
+      if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs', isBoss: false, isPlayer: false };
+      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor', isBoss: false, isPlayer: false };
     }
 
     // Visible
-    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall', isBoss: false };
-    if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down', isBoss: false };
-    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor', isBoss: false };
+    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall', isBoss: false, isPlayer: false };
+    if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down', isBoss: false, isPlayer: false };
+    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor', isBoss: false, isPlayer: false };
   };
 
   return (
@@ -69,7 +84,7 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
           row.map((_, x) => {
             const content = getCellContent(x, y);
             const isVisible = grid[y][x].visible;
-            const isPlayer = player.position.x === x && player.position.y === y;
+            const isPlayer = content.isPlayer;
             const distanceFromPlayer = Math.sqrt(
               Math.pow(x - player.position.x, 2) + Math.pow(y - player.position.y, 2)
             );
@@ -79,7 +94,7 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
               <div
                 key={`${x}-${y}`}
                 className={`w-4 h-4 flex items-center justify-center text-xs pixel-text transition-all relative ${
-                  isPlayer ? 'torch-flicker' : ''
+                  isPlayer ? 'torch-flicker z-20' : ''
                 } ${content.isBoss ? 'boss-glow' : ''}`}
                 style={{ 
                   color: content.color,
@@ -95,7 +110,19 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                     opacity: 0.3,
                   }} />
                 )}
-                <span className="relative z-10">{content.symbol}</span>
+                {isPlayer ? (
+                  <img 
+                    src={playerSprite} 
+                    alt="Player"
+                    className="w-5 h-5 object-contain transition-transform duration-100"
+                    style={{
+                      transform: `rotate(${getDirectionRotation(player.direction)}deg)`,
+                      imageRendering: 'auto',
+                    }}
+                  />
+                ) : (
+                  <span className="relative z-10">{content.symbol}</span>
+                )}
               </div>
             );
           })
