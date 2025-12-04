@@ -5,128 +5,279 @@ interface GameGridProps {
   gameState: GameState;
 }
 
+// Isometric tile dimensions
+const TILE_WIDTH = 32;
+const TILE_HEIGHT = 16;
+const WALL_HEIGHT = 12;
+
 const getDirectionRotation = (direction: Direction): number => {
+  // Adjusted for isometric view
   switch (direction) {
-    case 'up': return -90;
-    case 'down': return 90;
-    case 'left': return 180;
-    case 'right': return 0;
-    case 'up-left': return -135;
-    case 'up-right': return -45;
-    case 'down-left': return 135;
-    case 'down-right': return 45;
-    default: return 0;
+    case 'up': return -45;
+    case 'down': return 135;
+    case 'left': return -135;
+    case 'right': return 45;
+    case 'up-left': return -90;
+    case 'up-right': return 0;
+    case 'down-left': return 180;
+    case 'down-right': return 90;
+    default: return 135;
   }
+};
+
+// Convert grid coordinates to isometric screen coordinates
+const toIsometric = (x: number, y: number): { screenX: number; screenY: number } => {
+  const screenX = (x - y) * (TILE_WIDTH / 2);
+  const screenY = (x + y) * (TILE_HEIGHT / 2);
+  return { screenX, screenY };
 };
 
 export const GameGrid = ({ gameState }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
+  const gridWidth = grid[0]?.length || 0;
+  const gridHeight = grid.length;
+  
+  // Calculate canvas size for isometric view
+  const canvasWidth = (gridWidth + gridHeight) * (TILE_WIDTH / 2) + TILE_WIDTH;
+  const canvasHeight = (gridWidth + gridHeight) * (TILE_HEIGHT / 2) + WALL_HEIGHT + TILE_HEIGHT;
+  
+  // Center offset
+  const offsetX = canvasWidth / 2;
+  const offsetY = TILE_HEIGHT * 2;
+
   // Get depth-based colors
-  const getDepthColor = (baseType: 'wall' | 'floor'): string => {
-    if (depth <= 1) return baseType === 'wall' ? 'hsl(var(--depth-1-wall))' : 'hsl(var(--depth-1-floor))';
-    if (depth <= 2) return baseType === 'wall' ? 'hsl(var(--depth-2-wall))' : 'hsl(var(--depth-2-floor))';
-    if (depth <= 3) return baseType === 'wall' ? 'hsl(var(--depth-3-wall))' : 'hsl(var(--depth-3-floor))';
-    if (depth <= 4) return baseType === 'wall' ? 'hsl(var(--depth-4-wall))' : 'hsl(var(--depth-4-floor))';
-    if (depth <= 5) return baseType === 'wall' ? 'hsl(var(--depth-5-wall))' : 'hsl(var(--depth-5-floor))';
-    if (depth <= 6) return baseType === 'wall' ? 'hsl(var(--depth-6-wall))' : 'hsl(var(--depth-6-floor))';
-    return baseType === 'wall' ? 'hsl(var(--depth-deep-wall))' : 'hsl(var(--depth-deep-floor))';
+  const getDepthColors = () => {
+    if (depth <= 1) return { wallTop: '240 8% 25%', wallSide: '240 8% 15%', floor: '240 6% 12%' };
+    if (depth <= 2) return { wallTop: '220 10% 28%', wallSide: '220 10% 18%', floor: '220 8% 14%' };
+    if (depth <= 3) return { wallTop: '200 12% 30%', wallSide: '200 12% 20%', floor: '200 10% 16%' };
+    if (depth <= 4) return { wallTop: '30 15% 25%', wallSide: '30 15% 15%', floor: '30 12% 12%' };
+    if (depth <= 5) return { wallTop: '15 20% 22%', wallSide: '15 20% 12%', floor: '15 18% 10%' };
+    if (depth <= 6) return { wallTop: '0 15% 20%', wallSide: '0 15% 10%', floor: '0 12% 8%' };
+    return { wallTop: '280 20% 18%', wallSide: '280 20% 8%', floor: '280 15% 6%' };
   };
 
+  const colors = getDepthColors();
+
   const getCellContent = (x: number, y: number) => {
-    // Player - return null for symbol, we'll render image separately
+    // Player
     if (player.position.x === x && player.position.y === y) {
-      return { symbol: null, color: player.color, name: player.name, isBoss: false, isPlayer: true };
+      return { type: 'player' as const, symbol: null, color: player.color, name: player.name, isBoss: false };
     }
 
     // Monsters
     const monster = monsters.find(m => m.position.x === x && m.position.y === y);
     if (monster && grid[y][x].visible) {
-      return { symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false, isPlayer: false };
+      return { type: 'monster' as const, symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false };
     }
 
-    // Terrain
-    const cell = grid[y][x];
-    if (!cell.explored) {
-      return { symbol: ' ', color: 'hsl(var(--background))', name: 'Unknown', isBoss: false, isPlayer: false };
-    }
-
-    if (!cell.visible) {
-      // Explored but not visible - darker
-      if (cell.type === 'wall') return { symbol: '#', color: `${getDepthColor('wall')} / 0.4`, name: 'Wall', isBoss: false, isPlayer: false };
-      if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary) / 0.5)', name: 'Stairs', isBoss: false, isPlayer: false };
-      return { symbol: '.', color: `${getDepthColor('floor')} / 0.4`, name: 'Floor', isBoss: false, isPlayer: false };
-    }
-
-    // Visible
-    if (cell.type === 'wall') return { symbol: '#', color: getDepthColor('wall'), name: 'Wall', isBoss: false, isPlayer: false };
-    if (cell.type === 'stairs') return { symbol: '>', color: 'hsl(var(--secondary))', name: 'Stairs Down', isBoss: false, isPlayer: false };
-    return { symbol: '.', color: getDepthColor('floor'), name: 'Floor', isBoss: false, isPlayer: false };
+    return null;
   };
 
+  // Render tiles in correct order (back to front for proper layering)
+  const tiles: JSX.Element[] = [];
+  
+  for (let y = 0; y < gridHeight; y++) {
+    for (let x = 0; x < gridWidth; x++) {
+      const cell = grid[y][x];
+      const { screenX, screenY } = toIsometric(x, y);
+      const content = getCellContent(x, y);
+      
+      const distanceFromPlayer = Math.sqrt(
+        Math.pow(x - player.position.x, 2) + Math.pow(y - player.position.y, 2)
+      );
+      const brightness = cell.visible ? Math.max(0.3, 1 - distanceFromPlayer / 8) : 0.15;
+      
+      if (!cell.explored) {
+        // Unexplored - render nothing or dark tile
+        tiles.push(
+          <div
+            key={`${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT,
+              zIndex: y + x,
+            }}
+          >
+            <div className="iso-tile-floor" style={{ background: 'hsl(240 8% 4%)' }} />
+          </div>
+        );
+        continue;
+      }
+
+      // Render floor first
+      if (cell.type === 'floor' || cell.type === 'stairs') {
+        tiles.push(
+          <div
+            key={`floor-${x}-${y}`}
+            className="absolute transition-opacity duration-200"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT,
+              zIndex: y + x,
+              opacity: brightness,
+            }}
+          >
+            <div 
+              className="iso-tile-floor"
+              style={{ 
+                background: cell.type === 'stairs' 
+                  ? 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)'
+                  : `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`,
+              }}
+            />
+            {cell.type === 'stairs' && cell.visible && (
+              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold" style={{ color: 'hsl(38 92% 70%)', zIndex: 1 }}>
+                ▼
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // Render walls with 3D effect
+      if (cell.type === 'wall') {
+        tiles.push(
+          <div
+            key={`wall-${x}-${y}`}
+            className="absolute transition-opacity duration-200"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY - WALL_HEIGHT,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT + WALL_HEIGHT,
+              zIndex: y + x + 1,
+              opacity: brightness,
+            }}
+          >
+            {/* Wall top face */}
+            <div 
+              className="iso-tile-wall-top"
+              style={{ 
+                background: `linear-gradient(135deg, hsl(${colors.wallTop}) 0%, hsl(${colors.wallTop} / 0.8) 100%)`,
+              }}
+            />
+            {/* Wall left face */}
+            <div 
+              className="iso-tile-wall-left"
+              style={{ 
+                background: `linear-gradient(180deg, hsl(${colors.wallSide}) 0%, hsl(${colors.wallSide} / 0.6) 100%)`,
+              }}
+            />
+            {/* Wall right face */}
+            <div 
+              className="iso-tile-wall-right"
+              style={{ 
+                background: `linear-gradient(180deg, hsl(${colors.wallSide} / 0.8) 0%, hsl(${colors.wallSide} / 0.4) 100%)`,
+              }}
+            />
+          </div>
+        );
+      }
+
+      // Render entities on top
+      if (content) {
+        const entityZ = y + x + 10;
+        
+        if (content.type === 'player') {
+          tiles.push(
+            <div
+              key={`player-${x}-${y}`}
+              className="absolute torch-flicker"
+              style={{
+                left: offsetX + screenX - 12,
+                top: offsetY + screenY - 16,
+                width: 24,
+                height: 24,
+                zIndex: entityZ,
+              }}
+            >
+              {/* Torch glow under player */}
+              <div 
+                className="absolute rounded-full torch-glow-pulse"
+                style={{
+                  left: -20,
+                  top: 10,
+                  width: 64,
+                  height: 32,
+                  background: `radial-gradient(ellipse, hsl(var(--torch-glow) / 0.4) 0%, transparent 70%)`,
+                  transform: 'rotateX(60deg)',
+                  zIndex: -1,
+                }}
+              />
+              <img 
+                src={playerSprite} 
+                alt="Player"
+                className="w-full h-full object-contain drop-shadow-lg"
+                style={{
+                  transform: `rotate(${getDirectionRotation(player.direction)}deg)`,
+                  imageRendering: 'auto',
+                  filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.5))',
+                }}
+              />
+            </div>
+          );
+        } else if (content.type === 'monster') {
+          tiles.push(
+            <div
+              key={`monster-${x}-${y}`}
+              className={`absolute flex items-center justify-center ${content.isBoss ? 'boss-glow' : ''}`}
+              style={{
+                left: offsetX + screenX - 10,
+                top: offsetY + screenY - 12,
+                width: 20,
+                height: 20,
+                zIndex: entityZ,
+                color: content.color,
+                fontSize: content.isBoss ? '1.4rem' : '1rem',
+                fontWeight: 'bold',
+                textShadow: '0 2px 4px rgba(0,0,0,0.8)',
+              }}
+            >
+              {content.isBoss && (
+                <div 
+                  className="absolute animate-pulse rounded-full"
+                  style={{
+                    inset: -8,
+                    background: `radial-gradient(circle, ${content.color} 0%, transparent 70%)`,
+                    opacity: 0.4,
+                  }} 
+                />
+              )}
+              <span className="relative z-10 drop-shadow-lg">{content.symbol}</span>
+            </div>
+          );
+        }
+      }
+    }
+  }
+
   return (
-    <div className="relative bg-card border border-border rounded-sm p-1 inline-block">
-      {/* Torch glow around player */}
+    <div className="relative bg-card/50 border border-border rounded-lg overflow-hidden">
+      {/* Ambient lighting overlay */}
       <div 
-        className="absolute torch-glow-pulse pointer-events-none rounded-full"
+        className="absolute inset-0 pointer-events-none"
         style={{
-          left: `${player.position.x * 1 + 0.5}rem`,
-          top: `${player.position.y * 1 + 0.5}rem`,
-          width: '4rem',
-          height: '4rem',
-          transform: 'translate(-50%, -50%)',
-          background: `radial-gradient(circle, hsl(var(--torch-glow) / 0.3) 0%, transparent 70%)`,
+          background: 'radial-gradient(ellipse at center, transparent 0%, hsl(var(--background) / 0.3) 100%)',
+          zIndex: 1000,
         }}
       />
       
-      <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${grid[0].length}, 1rem)` }}>
-        {grid.map((row, y) =>
-          row.map((_, x) => {
-            const content = getCellContent(x, y);
-            const isVisible = grid[y][x].visible;
-            const isPlayer = content.isPlayer;
-            const distanceFromPlayer = Math.sqrt(
-              Math.pow(x - player.position.x, 2) + Math.pow(y - player.position.y, 2)
-            );
-            const brightness = isVisible ? Math.max(0.4, 1 - distanceFromPlayer / 8) : 0.3;
-            
-            return (
-              <div
-                key={`${x}-${y}`}
-                className={`w-4 h-4 flex items-center justify-center text-xs pixel-text transition-all relative ${
-                  isPlayer ? 'torch-flicker z-20' : ''
-                } ${content.isBoss ? 'boss-glow' : ''}`}
-                style={{ 
-                  color: content.color,
-                  opacity: isVisible ? brightness : 0.3,
-                  fontSize: content.isBoss ? '1.2rem' : undefined,
-                  fontWeight: content.isBoss ? 'bold' : undefined,
-                }}
-                title={content.name}
-              >
-                {content.isBoss && (
-                  <div className="absolute inset-0 animate-pulse" style={{
-                    background: `radial-gradient(circle, ${content.color} 0%, transparent 70%)`,
-                    opacity: 0.3,
-                  }} />
-                )}
-                {isPlayer ? (
-                  <img 
-                    src={playerSprite} 
-                    alt="Player"
-                    className="w-5 h-5 object-contain transition-transform duration-100"
-                    style={{
-                      transform: `rotate(${getDirectionRotation(player.direction)}deg)`,
-                      imageRendering: 'auto',
-                    }}
-                  />
-                ) : (
-                  <span className="relative z-10">{content.symbol}</span>
-                )}
-              </div>
-            );
-          })
-        )}
+      <div 
+        className="relative"
+        style={{ 
+          width: canvasWidth,
+          height: canvasHeight,
+          minWidth: 600,
+          minHeight: 400,
+        }}
+      >
+        {tiles}
       </div>
     </div>
   );
