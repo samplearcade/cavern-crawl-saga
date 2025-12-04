@@ -1,5 +1,6 @@
 import { GameState, Direction } from '@/types/game';
-import playerSprite from '@/assets/player-squirrel.png';
+import playerSpriteRight from '@/assets/player-right.png';
+import playerSpriteLeft from '@/assets/player-left.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -10,18 +11,16 @@ const TILE_WIDTH = 32;
 const TILE_HEIGHT = 16;
 const WALL_HEIGHT = 12;
 
-const getDirectionRotation = (direction: Direction): number => {
-  // Adjusted for isometric view
+// Get the appropriate sprite based on direction
+const getDirectionSprite = (direction: Direction): string => {
+  // Use left-facing sprite for left-ward movement, right-facing for right-ward
   switch (direction) {
-    case 'up': return -45;
-    case 'down': return 135;
-    case 'left': return -135;
-    case 'right': return 45;
-    case 'up-left': return -90;
-    case 'up-right': return 0;
-    case 'down-left': return 180;
-    case 'down-right': return 90;
-    default: return 135;
+    case 'left':
+    case 'up-left':
+    case 'down-left':
+      return playerSpriteLeft;
+    default:
+      return playerSpriteRight;
   }
 };
 
@@ -211,13 +210,12 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                 }}
               />
               <img 
-                src={playerSprite} 
+                src={getDirectionSprite(player.direction)} 
                 alt="Player"
-                className="w-full h-full object-contain drop-shadow-lg"
+                className="w-full h-full object-contain"
                 style={{
-                  transform: `rotate(${getDirectionRotation(player.direction)}deg)`,
                   imageRendering: 'auto',
-                  filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.5))',
+                  filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))',
                 }}
               />
             </div>
