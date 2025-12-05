@@ -443,9 +443,9 @@ export const Game = () => {
           </p>
         </header>
 
-        <div className="relative">
+        <div className="relative overflow-hidden w-full">
           {/* Game Grid Container with overflow handling */}
-          <div className="flex justify-center overflow-auto max-h-[70vh]">
+          <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
             <GameGrid gameState={gameState} />
           </div>
           
