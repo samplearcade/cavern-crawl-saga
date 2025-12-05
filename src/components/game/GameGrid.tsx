@@ -255,8 +255,20 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
     }
   }
 
+  // Calculate scale to fit within viewport (max 900px width)
+  const maxWidth = 900;
+  const scale = Math.min(1, maxWidth / canvasWidth);
+  const scaledWidth = canvasWidth * scale;
+  const scaledHeight = canvasHeight * scale;
+
   return (
-    <div className="relative bg-card/50 border border-border rounded-lg overflow-hidden">
+    <div 
+      className="relative bg-card/50 border border-border rounded-lg overflow-hidden mx-auto"
+      style={{
+        width: scaledWidth,
+        height: scaledHeight,
+      }}
+    >
       {/* Ambient lighting overlay */}
       <div 
         className="absolute inset-0 pointer-events-none"
@@ -271,8 +283,8 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         style={{ 
           width: canvasWidth,
           height: canvasHeight,
-          minWidth: 600,
-          minHeight: 400,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
         }}
       >
         {tiles}
