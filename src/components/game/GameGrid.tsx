@@ -1,6 +1,5 @@
 import { GameState, Direction } from '@/types/game';
-import playerSpriteRight from '@/assets/player-right.png';
-import playerSpriteLeft from '@/assets/player-left.png';
+import playerSprite from '@/assets/player-squirrel.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -12,15 +11,15 @@ const TILE_HEIGHT = 16;
 const WALL_HEIGHT = 12;
 
 // Get the appropriate sprite based on direction
-const getDirectionSprite = (direction: Direction): string => {
-  // Use left-facing sprite for left-ward movement, right-facing for right-ward
+const getDirectionSprite = (direction: Direction): { sprite: string; flip: boolean } => {
+  // Use the same sprite but flip horizontally for left-ward movement
   switch (direction) {
     case 'left':
     case 'up-left':
     case 'down-left':
-      return playerSpriteLeft;
+      return { sprite: playerSprite, flip: true };
     default:
-      return playerSpriteRight;
+      return { sprite: playerSprite, flip: false };
   }
 };
 
@@ -209,15 +208,21 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   zIndex: -1,
                 }}
               />
-              <img 
-                src={getDirectionSprite(player.direction)} 
-                alt="Player"
-                className="w-full h-full object-contain"
-                style={{
-                  imageRendering: 'auto',
-                  filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))',
-                }}
-              />
+              {(() => {
+                const { sprite, flip } = getDirectionSprite(player.direction);
+                return (
+                  <img 
+                    src={sprite} 
+                    alt="Player"
+                    className="w-full h-full object-contain"
+                    style={{
+                      imageRendering: 'auto',
+                      filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.6))',
+                      transform: flip ? 'scaleX(-1)' : 'none',
+                    }}
+                  />
+                );
+              })()}
             </div>
           );
         } else if (content.type === 'monster') {
