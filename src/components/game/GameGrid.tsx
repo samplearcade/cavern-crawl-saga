@@ -30,19 +30,32 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
   return { screenX, screenY };
 };
 
+// Viewport dimensions (fixed size window)
+const VIEWPORT_WIDTH = 600;
+const VIEWPORT_HEIGHT = 400;
+
 export const GameGrid = ({ gameState }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
   const gridHeight = grid.length;
   
-  // Calculate canvas size for isometric view
+  // Calculate full canvas size for isometric view
   const canvasWidth = (gridWidth + gridHeight) * (TILE_WIDTH / 2) + TILE_WIDTH;
   const canvasHeight = (gridWidth + gridHeight) * (TILE_HEIGHT / 2) + WALL_HEIGHT + TILE_HEIGHT;
   
-  // Center offset
+  // Base offset for isometric grid
   const offsetX = canvasWidth / 2;
   const offsetY = TILE_HEIGHT * 2;
+  
+  // Calculate player's screen position in isometric coordinates
+  const playerIso = toIsometric(player.position.x, player.position.y);
+  const playerScreenX = offsetX + playerIso.screenX;
+  const playerScreenY = offsetY + playerIso.screenY;
+  
+  // Calculate camera offset to center player in viewport
+  const cameraX = playerScreenX - VIEWPORT_WIDTH / 2;
+  const cameraY = playerScreenY - VIEWPORT_HEIGHT / 2;
 
   // Get depth-based colors
   const getDepthColors = () => {
@@ -260,18 +273,12 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
     }
   }
 
-  // Calculate scale to fit within viewport (max 900px width)
-  const maxWidth = 900;
-  const scale = Math.min(1, maxWidth / canvasWidth);
-  const scaledWidth = canvasWidth * scale;
-  const scaledHeight = canvasHeight * scale;
-
   return (
     <div 
       className="relative bg-card/50 border border-border rounded-lg overflow-hidden mx-auto"
       style={{
-        width: scaledWidth,
-        height: scaledHeight,
+        width: VIEWPORT_WIDTH,
+        height: VIEWPORT_HEIGHT,
       }}
     >
       {/* Ambient lighting overlay */}
@@ -284,12 +291,11 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
       />
       
       <div 
-        className="relative"
+        className="relative transition-transform duration-150 ease-out"
         style={{ 
           width: canvasWidth,
           height: canvasHeight,
-          transform: `scale(${scale})`,
-          transformOrigin: 'top left',
+          transform: `translate(${-cameraX}px, ${-cameraY}px)`,
         }}
       >
         {tiles}
