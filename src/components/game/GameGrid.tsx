@@ -1,5 +1,9 @@
-import { GameState, Direction } from '@/types/game';
+import { GameState, Direction, Monster } from '@/types/game';
 import playerSprite from '@/assets/player-squirrel.png';
+import goblinSprite from '@/assets/monster-goblin.png';
+import orcSprite from '@/assets/monster-orc.png';
+import trollSprite from '@/assets/monster-troll.png';
+import dragonSprite from '@/assets/monster-dragon.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -70,16 +74,36 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
 
   const colors = getDepthColors();
 
+  // Get sprite for monster type
+  const getMonsterSprite = (monster: Monster): string | null => {
+    if (monster.isBoss) return null; // Bosses use symbols
+    switch (monster.type) {
+      case 'goblin': return goblinSprite;
+      case 'orc': return orcSprite;
+      case 'troll': return trollSprite;
+      case 'dragon': return dragonSprite;
+      default: return null;
+    }
+  };
+
   const getCellContent = (x: number, y: number) => {
     // Player
     if (player.position.x === x && player.position.y === y) {
-      return { type: 'player' as const, symbol: null, color: player.color, name: player.name, isBoss: false };
+      return { type: 'player' as const, symbol: null, color: player.color, name: player.name, isBoss: false, monsterType: null, sprite: null };
     }
 
     // Monsters
     const monster = monsters.find(m => m.position.x === x && m.position.y === y);
     if (monster && grid[y][x].visible) {
-      return { type: 'monster' as const, symbol: monster.symbol, color: monster.color, name: monster.name, isBoss: monster.isBoss || false };
+      return { 
+        type: 'monster' as const, 
+        symbol: monster.symbol, 
+        color: monster.color, 
+        name: monster.name, 
+        isBoss: monster.isBoss || false,
+        monsterType: monster.type,
+        sprite: getMonsterSprite(monster)
+      };
     }
 
     return null;
@@ -239,20 +263,17 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
             </div>
           );
         } else if (content.type === 'monster') {
+          const monsterSize = content.isBoss ? 28 : 22;
           tiles.push(
             <div
               key={`monster-${x}-${y}`}
               className={`absolute flex items-center justify-center ${content.isBoss ? 'boss-glow' : ''}`}
               style={{
-                left: offsetX + screenX - 10,
-                top: offsetY + screenY - 12,
-                width: 20,
-                height: 20,
+                left: offsetX + screenX - monsterSize / 2,
+                top: offsetY + screenY - monsterSize / 2 - 4,
+                width: monsterSize,
+                height: monsterSize,
                 zIndex: entityZ,
-                color: content.color,
-                fontSize: content.isBoss ? '1.4rem' : '1rem',
-                fontWeight: 'bold',
-                textShadow: '0 2px 4px rgba(0,0,0,0.8)',
               }}
             >
               {content.isBoss && (
@@ -265,7 +286,29 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   }} 
                 />
               )}
-              <span className="relative z-10 drop-shadow-lg">{content.symbol}</span>
+              {content.sprite ? (
+                <img 
+                  src={content.sprite} 
+                  alt={content.name}
+                  className="w-full h-full object-contain"
+                  style={{
+                    imageRendering: 'auto',
+                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
+                  }}
+                />
+              ) : (
+                <span 
+                  className="relative z-10 drop-shadow-lg"
+                  style={{
+                    color: content.color,
+                    fontSize: content.isBoss ? '1.4rem' : '1rem',
+                    fontWeight: 'bold',
+                    textShadow: '0 2px 4px rgba(0,0,0,0.8)',
+                  }}
+                >
+                  {content.symbol}
+                </span>
+              )}
             </div>
           );
         }
