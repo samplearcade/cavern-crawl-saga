@@ -521,10 +521,10 @@ export const generateMonsters = (depth: number, grid: Cell[][]): Monster[] => {
   });
 
   const monsterTypes: Array<{ type: Monster['type']; minDepth: number; hp: number; attack: number; defense: number; xpBase: number; color: string; symbol: string }> = [
-    { type: 'goblin', minDepth: 1, hp: 8, attack: 3, defense: 1, xpBase: 5, color: 'hsl(var(--monster-weak))', symbol: 'g' },
-    { type: 'orc', minDepth: 2, hp: 15, attack: 5, defense: 2, xpBase: 10, color: 'hsl(var(--monster-medium))', symbol: 'o' },
-    { type: 'troll', minDepth: 4, hp: 25, attack: 8, defense: 3, xpBase: 20, color: 'hsl(var(--monster-strong))', symbol: 'T' },
-    { type: 'dragon', minDepth: 6, hp: 40, attack: 12, defense: 5, xpBase: 50, color: 'hsl(var(--monster-boss))', symbol: 'D' },
+    { type: 'goblin', minDepth: 1, hp: 8, attack: 3, defense: 1, xpBase: 5, color: 'hsl(120, 60%, 45%)', symbol: '👺' },
+    { type: 'orc', minDepth: 2, hp: 15, attack: 5, defense: 2, xpBase: 10, color: 'hsl(100, 50%, 40%)', symbol: '👹' },
+    { type: 'troll', minDepth: 4, hp: 25, attack: 8, defense: 3, xpBase: 20, color: 'hsl(220, 40%, 50%)', symbol: '🧌' },
+    { type: 'dragon', minDepth: 6, hp: 40, attack: 12, defense: 5, xpBase: 50, color: 'hsl(0, 70%, 50%)', symbol: '🐉' },
   ];
 
   const availableTypes = monsterTypes.filter(m => depth >= m.minDepth);

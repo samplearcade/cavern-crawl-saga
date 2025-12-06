@@ -74,16 +74,10 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
 
   const colors = getDepthColors();
 
-  // Get sprite for monster type
-  const getMonsterSprite = (monster: Monster): string | null => {
-    if (monster.isBoss) return null; // Bosses use symbols
-    switch (monster.type) {
-      case 'goblin': return goblinSprite;
-      case 'orc': return orcSprite;
-      case 'troll': return trollSprite;
-      case 'dragon': return dragonSprite;
-      default: return null;
-    }
+  // Get sprite for monster type - disabled since generation doesn't support true transparency
+  const getMonsterSprite = (_monster: Monster): string | null => {
+    // Return null to use emoji symbols instead of sprites with white backgrounds
+    return null;
   };
 
   const getCellContent = (x: number, y: number) => {
@@ -286,29 +280,15 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   }} 
                 />
               )}
-              {content.sprite ? (
-                <img 
-                  src={content.sprite} 
-                  alt={content.name}
-                  className="w-full h-full object-contain"
-                  style={{
-                    imageRendering: 'auto',
-                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
-                  }}
-                />
-              ) : (
-                <span 
-                  className="relative z-10 drop-shadow-lg"
-                  style={{
-                    color: content.color,
-                    fontSize: content.isBoss ? '1.4rem' : '1rem',
-                    fontWeight: 'bold',
-                    textShadow: '0 2px 4px rgba(0,0,0,0.8)',
-                  }}
-                >
-                  {content.symbol}
-                </span>
-              )}
+              <span 
+                className="relative z-10 drop-shadow-lg"
+                style={{
+                  fontSize: content.isBoss ? '1.4rem' : '1.1rem',
+                  textShadow: '0 2px 4px rgba(0,0,0,0.8)',
+                }}
+              >
+                {content.symbol}
+              </span>
             </div>
           );
         }
