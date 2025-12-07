@@ -15,11 +15,13 @@ import { GameGrid } from './GameGrid';
 import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
+import { StatAllocation } from './StatAllocation';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export const Game = () => {
   const [statsOpen, setStatsOpen] = useState(false);
+  const [showStatAllocation, setShowStatAllocation] = useState(false);
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
     const grid = generateCave(1);
@@ -34,6 +36,8 @@ export const Game = () => {
       gameOver: false,
       message: '',
       turn: 0,
+      initialMonsterCount: monsters.length,
+      floorCleared: false,
     };
   });
 
@@ -158,24 +162,42 @@ export const Game = () => {
           console.log(`[PLAYER XP BEFORE] ${prev.player.xp}/${prev.player.xpToNextLevel} (Level ${prev.player.level})`);
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
           
+          // Remove defeated monster first to check floor clear
+          updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
+          console.log(`[MONSTERS REMAINING] ${updatedMonsters.length} monsters left`);
+          
+          // Calculate total XP including floor clear bonus
+          let totalXp = monster.xpReward;
+          let floorCleared = prev.floorCleared;
+          
+          // Check for floor clear bonus
+          if (updatedMonsters.length === 0 && !prev.floorCleared) {
+            const floorClearBonus = Math.floor(prev.initialMonsterCount * 5 * (1 + prev.depth * 0.2));
+            totalXp += floorClearBonus;
+            floorCleared = true;
+            addMessage(`🏆 Floor cleared! Bonus XP: +${floorClearBonus}`);
+            toast.success(`Floor ${prev.depth} cleared!`, {
+              description: `+${floorClearBonus} bonus XP for defeating all ${prev.initialMonsterCount} enemies!`,
+            });
+          }
+          
           // Gain XP and get updated player state
-          const xpResult = gainXP(prev.player, monster.xpReward);
+          const xpResult = gainXP(prev.player, totalXp);
           console.log(`[PLAYER XP AFTER] ${xpResult.player.xp}/${xpResult.player.xpToNextLevel} (Level ${xpResult.player.level})`);
           console.log(`[LEVEL UP?] ${xpResult.leveledUp}`);
           addMessage(xpResult.message);
           if (xpResult.leveledUp) {
             toast.success(xpResult.message);
+            // Show stat allocation after a small delay
+            setTimeout(() => setShowStatAllocation(true), 500);
           }
-          
-          // Remove defeated monster
-          updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
-          console.log(`[MONSTERS REMAINING] ${updatedMonsters.length} monsters left`);
           
           return {
             ...prev,
             player: { ...xpResult.player, direction: newDirection },
             monsters: updatedMonsters,
             turn: prev.turn + 1,
+            floorCleared,
           };
         }
         
@@ -241,6 +263,8 @@ export const Game = () => {
           grid: newVisibleGrid,
           depth: newDepth,
           turn: prev.turn + 1,
+          initialMonsterCount: newMonsters.length,
+          floorCleared: false,
         };
       }
       
@@ -308,8 +332,37 @@ export const Game = () => {
       grid: visibleGrid,
       depth: newDepth,
       turn: gameState.turn + 1,
+      initialMonsterCount: monsters.length,
+      floorCleared: false,
     });
   }, [gameState, addMessage]);
+
+  const handleStatAllocate = (stat: 'attack' | 'defense' | 'maxHp') => {
+    setGameState(prev => {
+      if (prev.player.statPoints <= 0) return prev;
+      
+      const newPlayer = { ...prev.player, statPoints: prev.player.statPoints - 1 };
+      
+      if (stat === 'attack') {
+        newPlayer.attack += 1;
+        addMessage(`Attack increased to ${newPlayer.attack}!`);
+      } else if (stat === 'defense') {
+        newPlayer.defense += 1;
+        addMessage(`Defense increased to ${newPlayer.defense}!`);
+      } else if (stat === 'maxHp') {
+        newPlayer.maxHp += 3;
+        newPlayer.hp += 3; // Also heal by the amount
+        addMessage(`Max HP increased to ${newPlayer.maxHp}!`);
+      }
+      
+      // Close modal if no more points
+      if (newPlayer.statPoints <= 0) {
+        setShowStatAllocation(false);
+      }
+      
+      return { ...prev, player: newPlayer };
+    });
+  };
 
   const handleRestart = () => {
     const player = createInitialPlayer();
@@ -325,8 +378,11 @@ export const Game = () => {
       gameOver: false,
       message: '',
       turn: 0,
+      initialMonsterCount: monsters.length,
+      floorCleared: false,
     });
     setMessages([]);
+    setShowStatAllocation(false);
     toast.success('New adventure begins!');
   };
 
@@ -496,13 +552,19 @@ export const Game = () => {
 
             {/* Level Button */}
             <button
-              onClick={() => setStatsOpen(true)}
-              className="w-full bg-card/90 border border-primary hover:bg-primary/10 rounded-sm px-2 py-1 backdrop-blur-sm transition-colors"
+              onClick={() => gameState.player.statPoints > 0 ? setShowStatAllocation(true) : setStatsOpen(true)}
+              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
+                gameState.player.statPoints > 0 
+                  ? 'border-secondary hover:bg-secondary/10 animate-pulse' 
+                  : 'border-primary hover:bg-primary/10'
+              }`}
             >
               <div className="text-xs pixel-text text-primary">
                 Lvl {gameState.player.level}
               </div>
-              <div className="text-[9px] text-muted-foreground">Stats</div>
+              <div className="text-[9px] text-muted-foreground">
+                {gameState.player.statPoints > 0 ? `+${gameState.player.statPoints} pts` : 'Stats'}
+              </div>
             </button>
           </div>
 
@@ -529,6 +591,15 @@ export const Game = () => {
             isOpen={statsOpen}
             onClose={() => setStatsOpen(false)}
           />
+
+          {/* Stat Allocation Modal */}
+          {showStatAllocation && (
+            <StatAllocation
+              player={gameState.player}
+              onAllocate={handleStatAllocate}
+              onClose={() => setShowStatAllocation(false)}
+            />
+          )}
 
           {/* Game Over Overlay - Center */}
           {gameState.gameOver && (
