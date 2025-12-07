@@ -34,6 +34,12 @@ export const PlayerStats = ({ player, isOpen, onClose }: PlayerStatsProps) => {
             <span className="text-muted-foreground">XP to Next:</span>
             <span className="text-foreground">{player.xpToNextLevel - player.xp}</span>
           </div>
+          {player.statPoints > 0 && (
+            <div className="flex justify-between gap-4 pt-1 border-t border-border mt-1">
+              <span className="text-secondary">Stat Points:</span>
+              <span className="text-secondary font-bold">{player.statPoints}</span>
+            </div>
+          )}
         </div>
         
         <div className="text-[10px] text-center text-muted-foreground mt-2 pt-1.5 border-t border-border">

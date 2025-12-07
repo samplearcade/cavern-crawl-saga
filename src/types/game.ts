@@ -22,6 +22,7 @@ export interface Player extends Entity {
   xp: number;
   xpToNextLevel: number;
   direction: Direction;
+  statPoints: number;
 }
 
 export interface Monster extends Entity {
@@ -47,4 +48,6 @@ export interface GameState {
   gameOver: boolean;
   message: string;
   turn: number;
+  initialMonsterCount: number;
+  floorCleared: boolean;
 }

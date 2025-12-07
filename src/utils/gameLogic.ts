@@ -16,6 +16,7 @@ export const createInitialPlayer = (): Player => ({
   symbol: '@',
   color: 'hsl(var(--player))',
   direction: 'down',
+  statPoints: 0,
 });
 
 // Flood fill to find all reachable tiles from start position
@@ -621,7 +622,7 @@ export const performCombat = (
   };
 };
 
-export const gainXP = (player: Player, xp: number): { player: Player; leveledUp: boolean; message: string } => {
+export const gainXP = (player: Player, xp: number): { player: Player; leveledUp: boolean; message: string; statPointsGained: number } => {
   console.log(`[XP GAIN] Player gaining ${xp} XP. Current: ${player.xp}/${player.xpToNextLevel} (Level ${player.level})`);
   
   let newXp = player.xp + xp;
@@ -629,24 +630,26 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
   let newXpToNextLevel = player.xpToNextLevel;
   let newMaxHp = player.maxHp;
   let newHp = player.hp;
-  let newAttack = player.attack;
-  let newDefense = player.defense;
+  let newStatPoints = player.statPoints;
   let leveledUp = false;
+  let totalStatPointsGained = 0;
   let message = `Gained ${xp} XP!`;
 
   while (newXp >= newXpToNextLevel) {
     newXp -= newXpToNextLevel;
     newLevel++;
     newXpToNextLevel = Math.floor(newXpToNextLevel * 1.5);
+    // Award 3 stat points per level up
+    newStatPoints += 3;
+    totalStatPointsGained += 3;
+    // Still give +5 max HP on level up as baseline
     newMaxHp += 5;
     newHp = newMaxHp;
-    newAttack += 2;
-    newDefense += 1;
     leveledUp = true;
-    message = `Level up! You are now level ${newLevel}!`;
+    message = `Level up! You are now level ${newLevel}! +3 stat points`;
   }
 
-  console.log(`[XP GAIN RESULT] New XP: ${newXp}/${newXpToNextLevel}, Level: ${newLevel}, Leveled up: ${leveledUp}`);
+  console.log(`[XP GAIN RESULT] New XP: ${newXp}/${newXpToNextLevel}, Level: ${newLevel}, Leveled up: ${leveledUp}, Stat points: ${newStatPoints}`);
 
   return { 
     player: {
@@ -656,11 +659,11 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
       xpToNextLevel: newXpToNextLevel,
       maxHp: newMaxHp,
       hp: newHp,
-      attack: newAttack,
-      defense: newDefense,
+      statPoints: newStatPoints,
     },
     leveledUp, 
-    message 
+    message,
+    statPointsGained: totalStatPointsGained,
   };
 };
 
