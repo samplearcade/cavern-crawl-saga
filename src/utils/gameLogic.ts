@@ -43,7 +43,7 @@ const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
         dir.x >= 0 && dir.x < GRID_SIZE &&
         dir.y >= 0 && dir.y < GRID_SIZE &&
         !visited[dir.y][dir.x] &&
-        grid[dir.y][dir.x].type === 'floor'
+        (grid[dir.y][dir.x].type === 'floor' || grid[dir.y][dir.x].type === 'grass' || grid[dir.y][dir.x].type === 'nest')
       ) {
         visited[dir.y][dir.x] = true;
         queue.push(dir);
@@ -78,7 +78,43 @@ const getCaveStyle = (depth: number): CaveStyle => {
   }
 };
 
+// Generate surface level (depth 0) with nest, grass, and tree entrance
+export const generateSurface = (): Cell[][] => {
+  const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
+    Array(GRID_SIZE).fill(null).map(() => ({
+      type: 'grass' as const,
+      explored: true,
+      visible: true,
+    }))
+  );
+
+  // Create nest in center (3x3)
+  for (let y = 19; y <= 21; y++) {
+    for (let x = 19; x <= 21; x++) {
+      grid[y][x].type = 'nest';
+    }
+  }
+
+  // Create large tree on the right side (spans multiple cells)
+  // Tree trunk (6x8 area)
+  for (let y = 12; y <= 27; y++) {
+    for (let x = 30; x <= 35; x++) {
+      grid[y][x].type = 'tree';
+    }
+  }
+
+  // Tree entrance (hole) - walkable cell that leads to depth 1
+  grid[20][30].type = 'tree_entrance';
+
+  return grid;
+};
+
 export const generateCave = (depth: number = 1): Cell[][] => {
+  // Depth 0 is the surface
+  if (depth === 0) {
+    return generateSurface();
+  }
+
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
       type: 'wall' as const,
@@ -584,7 +620,9 @@ export const canMoveTo = (position: Position, grid: Cell[][]): boolean => {
   if (position.y < 0 || position.y >= GRID_SIZE || position.x < 0 || position.x >= GRID_SIZE) {
     return false;
   }
-  return grid[position.y][position.x].type !== 'wall';
+  const cellType = grid[position.y][position.x].type;
+  // Can move to floor, stairs, grass, nest, and tree_entrance (not wall or tree)
+  return cellType !== 'wall' && cellType !== 'tree';
 };
 
 export const getMonsterAt = (position: Position, monsters: Monster[]): Monster | undefined => {

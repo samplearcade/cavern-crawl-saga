@@ -63,6 +63,16 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
 
   // Get depth-based colors
   const getDepthColors = () => {
+    // Surface level (depth 0)
+    if (depth === 0) return { 
+      wallTop: '120 40% 30%', 
+      wallSide: '120 40% 20%', 
+      floor: '120 50% 35%',
+      grass: '120 55% 40%',
+      nest: '35 60% 35%',
+      tree: '25 50% 25%',
+      treeEntrance: '25 30% 15%',
+    };
     if (depth <= 1) return { wallTop: '240 8% 25%', wallSide: '240 8% 15%', floor: '240 6% 12%' };
     if (depth <= 2) return { wallTop: '220 10% 28%', wallSide: '220 10% 18%', floor: '220 8% 14%' };
     if (depth <= 3) return { wallTop: '200 12% 30%', wallSide: '200 12% 20%', floor: '200 10% 16%' };
@@ -137,8 +147,23 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         continue;
       }
 
-      // Render floor first
-      if (cell.type === 'floor' || cell.type === 'stairs') {
+      // Render floor tiles (floor, stairs, grass, nest, tree_entrance)
+      if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'tree_entrance') {
+        let tileBackground = `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`;
+        let tileSymbol: string | null = null;
+        
+        if (cell.type === 'stairs') {
+          tileBackground = 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)';
+          tileSymbol = '▼';
+        } else if (cell.type === 'grass' && depth === 0) {
+          tileBackground = `linear-gradient(135deg, hsl(120 55% 40%) 0%, hsl(120 45% 30%) 100%)`;
+        } else if (cell.type === 'nest' && depth === 0) {
+          tileBackground = `linear-gradient(135deg, hsl(35 60% 40%) 0%, hsl(30 50% 25%) 100%)`;
+        } else if (cell.type === 'tree_entrance' && depth === 0) {
+          tileBackground = `linear-gradient(135deg, hsl(25 30% 15%) 0%, hsl(20 20% 8%) 100%)`;
+          tileSymbol = '🕳️';
+        }
+        
         tiles.push(
           <div
             key={`floor-${x}-${y}`}
@@ -149,22 +174,66 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
               width: TILE_WIDTH,
               height: TILE_HEIGHT,
               zIndex: y + x,
-              opacity: brightness,
+              opacity: depth === 0 ? 1 : brightness,
             }}
           >
             <div 
               className="iso-tile-floor"
-              style={{ 
-                background: cell.type === 'stairs' 
-                  ? 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)'
-                  : `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`,
-              }}
+              style={{ background: tileBackground }}
             />
-            {cell.type === 'stairs' && cell.visible && (
-              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold" style={{ color: 'hsl(38 92% 70%)', zIndex: 1 }}>
-                ▼
+            {tileSymbol && cell.visible && (
+              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold" 
+                style={{ 
+                  color: cell.type === 'stairs' ? 'hsl(38 92% 70%)' : 'white', 
+                  zIndex: 1,
+                  fontSize: cell.type === 'tree_entrance' ? '0.6rem' : '0.75rem',
+                }}
+              >
+                {tileSymbol}
               </div>
             )}
+          </div>
+        );
+      }
+
+      // Render tree with 3D effect (taller than walls)
+      if (cell.type === 'tree' && depth === 0) {
+        const TREE_HEIGHT = 24;
+        tiles.push(
+          <div
+            key={`tree-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY - TREE_HEIGHT,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT + TREE_HEIGHT,
+              zIndex: y + x + 1,
+            }}
+          >
+            {/* Tree top face */}
+            <div 
+              className="iso-tile-wall-top"
+              style={{ 
+                background: `linear-gradient(135deg, hsl(25 55% 30%) 0%, hsl(25 45% 22%) 100%)`,
+              }}
+            />
+            {/* Tree left face */}
+            <div 
+              className="iso-tile-wall-left"
+              style={{ 
+                background: `linear-gradient(180deg, hsl(25 45% 22%) 0%, hsl(25 35% 15%) 100%)`,
+                height: `${TREE_HEIGHT}px`,
+              }}
+            />
+            {/* Tree right face */}
+            <div 
+              className="iso-tile-wall-right"
+              style={{ 
+                background: `linear-gradient(180deg, hsl(25 40% 18%) 0%, hsl(25 30% 12%) 100%)`,
+                height: `${TREE_HEIGHT}px`,
+              }}
+            />
           </div>
         );
       }
