@@ -24,20 +24,20 @@ export const Game = () => {
   const [showStatAllocation, setShowStatAllocation] = useState(false);
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
-    const grid = generateCave(1);
-    const monsters = generateMonsters(1, grid);
-    const visibleGrid = updateVisibility(grid, player.position, 1);
+    // Start at depth 0 (surface)
+    const grid = generateCave(0);
+    const monsters: Monster[] = []; // No monsters on surface
     
     return {
       player,
       monsters,
-      grid: visibleGrid,
-      depth: 1,
+      grid, // Surface is fully visible
+      depth: 0,
       gameOver: false,
       message: '',
       turn: 0,
-      initialMonsterCount: monsters.length,
-      floorCleared: false,
+      initialMonsterCount: 0,
+      floorCleared: true, // No monsters to clear on surface
     };
   });
 
@@ -234,12 +234,19 @@ export const Game = () => {
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
       
-      // Check if stepped on stairs - auto descend
-      if (prev.grid[newPos.y][newPos.x].type === 'stairs') {
+      // Check if stepped on stairs or tree entrance - auto descend
+      const cellType = prev.grid[newPos.y][newPos.x].type;
+      if (cellType === 'stairs' || cellType === 'tree_entrance') {
         const newDepth = prev.depth + 1;
-        const isBossLevel = newDepth % 5 === 0;
+        const isBossLevel = newDepth % 5 === 0 && newDepth > 0;
         
-        if (isBossLevel) {
+        if (prev.depth === 0) {
+          // Entering the tree from surface
+          addMessage(`🌳 You enter the hollow tree and descend into darkness...`);
+          toast.success('Welcome to the caves!', {
+            description: 'Find the stairs to go deeper.',
+          });
+        } else if (isBossLevel) {
           addMessage(`⚠️ You descend to depth ${newDepth}... A powerful presence awaits!`);
           toast.error(`BOSS LEVEL ${newDepth}!`, {
             description: 'Prepare for a fierce battle!',
@@ -253,7 +260,7 @@ export const Game = () => {
         // Generate new level
         const newLevelGrid = generateCave(newDepth);
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
-        const newPlayer = { ...updatedPlayer, position: { x: 10, y: 10 } };
+        const newPlayer = { ...updatedPlayer, position: { x: 20, y: 20 } };
         const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position, newDepth);
 
         return {
@@ -366,20 +373,19 @@ export const Game = () => {
 
   const handleRestart = () => {
     const player = createInitialPlayer();
-    const grid = generateCave(1);
-    const monsters = generateMonsters(1, grid);
-    const visibleGrid = updateVisibility(grid, player.position, 1);
+    // Start at depth 0 (surface)
+    const grid = generateCave(0);
     
     setGameState({
       player,
-      monsters,
-      grid: visibleGrid,
-      depth: 1,
+      monsters: [],
+      grid,
+      depth: 0,
       gameOver: false,
       message: '',
       turn: 0,
-      initialMonsterCount: monsters.length,
-      floorCleared: false,
+      initialMonsterCount: 0,
+      floorCleared: true,
     });
     setMessages([]);
     setShowStatAllocation(false);
@@ -509,7 +515,7 @@ export const Game = () => {
           <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
             <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm">
               <div className="text-center pixel-text text-sm text-secondary">
-                Depth {gameState.depth}
+                {gameState.depth === 0 ? '🌳 Surface' : `Depth ${gameState.depth}`}
               </div>
             </div>
           </div>
