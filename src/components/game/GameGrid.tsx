@@ -5,6 +5,9 @@ import orcSprite from '@/assets/monster-orc.png';
 import trollSprite from '@/assets/monster-troll.png';
 import dragonSprite from '@/assets/monster-dragon.png';
 import grassTile from '@/assets/grass-tile.png';
+import nestTile from '@/assets/nest-tile.png';
+import treeBark from '@/assets/tree-bark.png';
+import treeFoliage from '@/assets/tree-foliage.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -153,6 +156,8 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         let tileBackground = `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`;
         let tileSymbol: string | null = null;
         let isGrass = false;
+        let isNest = false;
+        let isTreeEntrance = false;
         
         if (cell.type === 'stairs') {
           tileBackground = 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)';
@@ -160,9 +165,9 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         } else if (cell.type === 'grass' && depth === 0) {
           isGrass = true;
         } else if (cell.type === 'nest' && depth === 0) {
-          tileBackground = `linear-gradient(135deg, hsl(35 60% 40%) 0%, hsl(30 50% 25%) 100%)`;
+          isNest = true;
         } else if (cell.type === 'tree_entrance' && depth === 0) {
-          tileBackground = `linear-gradient(135deg, hsl(25 30% 15%) 0%, hsl(20 20% 8%) 100%)`;
+          isTreeEntrance = true;
           tileSymbol = '🕳️';
         }
         
@@ -188,6 +193,25 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
                 }}
               />
+            ) : isNest ? (
+              <div 
+                className="iso-tile-floor"
+                style={{ 
+                  backgroundImage: `url(${nestTile})`,
+                  backgroundSize: '48px 48px',
+                  backgroundPosition: `${(x * 12) % 48}px ${(y * 12) % 48}px`,
+                }}
+              />
+            ) : isTreeEntrance ? (
+              <div 
+                className="iso-tile-floor"
+                style={{ 
+                  backgroundImage: `url(${treeBark})`,
+                  backgroundSize: '32px 32px',
+                  backgroundPosition: 'center',
+                  filter: 'brightness(0.4)',
+                }}
+              />
             ) : (
               <div 
                 className="iso-tile-floor"
@@ -199,7 +223,7 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                 style={{ 
                   color: cell.type === 'stairs' ? 'hsl(38 92% 70%)' : 'white', 
                   zIndex: 1,
-                  fontSize: cell.type === 'tree_entrance' ? '0.6rem' : '0.75rem',
+                  fontSize: cell.type === 'tree_entrance' ? '0.7rem' : '0.75rem',
                 }}
               >
                 {tileSymbol}
@@ -209,9 +233,13 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         );
       }
 
-      // Render tree with 3D effect (taller than walls)
+      // Render tree with 3D effect - differentiate between foliage (top) and trunk (bottom)
       if (cell.type === 'tree' && depth === 0) {
-        const TREE_HEIGHT = 24;
+        // Determine if this is foliage (y <= 10) or trunk (y > 10)
+        const isFoliage = y <= 10;
+        const TREE_HEIGHT = isFoliage ? 20 : 16;
+        const texture = isFoliage ? treeFoliage : treeBark;
+        
         tiles.push(
           <div
             key={`tree-${x}-${y}`}
@@ -224,27 +252,35 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
               zIndex: y + x + 1,
             }}
           >
-            {/* Tree top face */}
+            {/* Tree top face with texture */}
             <div 
               className="iso-tile-wall-top"
               style={{ 
-                background: `linear-gradient(135deg, hsl(25 55% 30%) 0%, hsl(25 45% 22%) 100%)`,
+                backgroundImage: `url(${texture})`,
+                backgroundSize: '32px 32px',
+                backgroundPosition: `${(x * 8) % 32}px ${(y * 8) % 32}px`,
               }}
             />
             {/* Tree left face */}
             <div 
               className="iso-tile-wall-left"
               style={{ 
-                background: `linear-gradient(180deg, hsl(25 45% 22%) 0%, hsl(25 35% 15%) 100%)`,
+                backgroundImage: `url(${texture})`,
+                backgroundSize: '32px 32px',
+                backgroundPosition: `${(x * 8) % 32}px 0`,
                 height: `${TREE_HEIGHT}px`,
+                filter: 'brightness(0.7)',
               }}
             />
             {/* Tree right face */}
             <div 
               className="iso-tile-wall-right"
               style={{ 
-                background: `linear-gradient(180deg, hsl(25 40% 18%) 0%, hsl(25 30% 12%) 100%)`,
+                backgroundImage: `url(${texture})`,
+                backgroundSize: '32px 32px',
+                backgroundPosition: `${(y * 8) % 32}px 0`,
                 height: `${TREE_HEIGHT}px`,
+                filter: 'brightness(0.5)',
               }}
             />
           </div>

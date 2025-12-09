@@ -95,16 +95,23 @@ export const generateSurface = (): Cell[][] => {
     }
   }
 
-  // Create large tree on the right side (spans multiple cells)
-  // Tree trunk (6x8 area)
-  for (let y = 12; y <= 27; y++) {
-    for (let x = 30; x <= 35; x++) {
+  // Create large tree at the top of the screen (spans multiple cells)
+  // Tree foliage/canopy (wider area at top)
+  for (let y = 2; y <= 10; y++) {
+    for (let x = 16; x <= 24; x++) {
+      grid[y][x].type = 'tree';
+    }
+  }
+  
+  // Tree trunk extending down from canopy
+  for (let y = 11; y <= 14; y++) {
+    for (let x = 18; x <= 22; x++) {
       grid[y][x].type = 'tree';
     }
   }
 
-  // Tree entrance (hole) - walkable cell that leads to depth 1
-  grid[20][30].type = 'tree_entrance';
+  // Tree entrance (hole) - walkable cell in the center of the trunk
+  grid[13][20].type = 'tree_entrance';
 
   return grid;
 };
