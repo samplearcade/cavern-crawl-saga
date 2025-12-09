@@ -151,12 +151,24 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
       if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'tree_entrance') {
         let tileBackground = `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`;
         let tileSymbol: string | null = null;
+        let isGrass = false;
         
         if (cell.type === 'stairs') {
           tileBackground = 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)';
           tileSymbol = '▼';
         } else if (cell.type === 'grass' && depth === 0) {
-          tileBackground = `linear-gradient(135deg, hsl(120 55% 40%) 0%, hsl(120 45% 30%) 100%)`;
+          isGrass = true;
+          // Create varied grass pattern using coordinates for pseudo-randomness
+          const variation = ((x * 17 + y * 31) % 5);
+          const hueShift = variation * 3;
+          const lightnessBase = 32 + variation * 2;
+          tileBackground = `
+            linear-gradient(135deg, 
+              hsl(${115 + hueShift} 55% ${lightnessBase + 8}%) 0%, 
+              hsl(${120 + hueShift} 50% ${lightnessBase}%) 50%,
+              hsl(${118 + hueShift} 45% ${lightnessBase - 5}%) 100%
+            )
+          `;
         } else if (cell.type === 'nest' && depth === 0) {
           tileBackground = `linear-gradient(135deg, hsl(35 60% 40%) 0%, hsl(30 50% 25%) 100%)`;
         } else if (cell.type === 'tree_entrance' && depth === 0) {
@@ -181,6 +193,20 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
               className="iso-tile-floor"
               style={{ background: tileBackground }}
             />
+            {/* Grass blade texture overlay */}
+            {isGrass && (
+              <div 
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: `
+                    radial-gradient(ellipse 20% 40% at ${20 + (x % 3) * 20}% ${30 + (y % 2) * 25}%, hsl(110 60% 45% / 0.6) 0%, transparent 100%),
+                    radial-gradient(ellipse 15% 35% at ${60 + (y % 3) * 10}% ${50 + (x % 2) * 20}%, hsl(125 55% 40% / 0.5) 0%, transparent 100%),
+                    radial-gradient(ellipse 18% 30% at ${40 + (x * y % 4) * 5}% ${70 + (x % 3) * 10}%, hsl(115 50% 35% / 0.4) 0%, transparent 100%)
+                  `,
+                  clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
+                }}
+              />
+            )}
             {tileSymbol && cell.visible && (
               <div className="absolute inset-0 flex items-center justify-center text-xs font-bold" 
                 style={{ 
