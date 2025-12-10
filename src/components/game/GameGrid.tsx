@@ -233,58 +233,101 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         );
       }
 
-      // Render tree with 3D effect - differentiate between foliage (top) and trunk (bottom)
+      // Render tree as a standing upright 3D tree
       if (cell.type === 'tree' && depth === 0) {
-        // Determine if this is foliage (y <= 10) or trunk (y > 10)
-        const isFoliage = y <= 10;
-        const TREE_HEIGHT = isFoliage ? 20 : 16;
-        const texture = isFoliage ? treeFoliage : treeBark;
+        // Check if this is a center trunk tile (where the tree stands)
+        const isTrunkBase = x === 20 && y >= 11 && y <= 13;
+        const isFoliageArea = y <= 10;
         
-        tiles.push(
-          <div
-            key={`tree-${x}-${y}`}
-            className="absolute"
-            style={{
-              left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - TREE_HEIGHT,
-              width: TILE_WIDTH,
-              height: TILE_HEIGHT + TREE_HEIGHT,
-              zIndex: y + x + 1,
-            }}
-          >
-            {/* Tree top face with texture */}
-            <div 
-              className="iso-tile-wall-top"
-              style={{ 
-                backgroundImage: `url(${texture})`,
-                backgroundSize: '32px 32px',
-                backgroundPosition: `${(x * 8) % 32}px ${(y * 8) % 32}px`,
+        if (isTrunkBase) {
+          // Render tall vertical trunk
+          const TRUNK_HEIGHT = 80;
+          const TRUNK_WIDTH = 20;
+          
+          tiles.push(
+            <div
+              key={`tree-trunk-${x}-${y}`}
+              className="absolute"
+              style={{
+                left: offsetX + screenX - TRUNK_WIDTH / 2,
+                top: offsetY + screenY - TRUNK_HEIGHT,
+                width: TRUNK_WIDTH,
+                height: TRUNK_HEIGHT,
+                zIndex: y + x + 50,
               }}
-            />
-            {/* Tree left face */}
-            <div 
-              className="iso-tile-wall-left"
-              style={{ 
-                backgroundImage: `url(${texture})`,
-                backgroundSize: '32px 32px',
-                backgroundPosition: `${(x * 8) % 32}px 0`,
-                height: `${TREE_HEIGHT}px`,
-                filter: 'brightness(0.7)',
+            >
+              {/* Trunk body */}
+              <div 
+                className="absolute inset-0 rounded-sm"
+                style={{ 
+                  backgroundImage: `url(${treeBark})`,
+                  backgroundSize: '40px 40px',
+                  boxShadow: 'inset -4px 0 8px rgba(0,0,0,0.4), inset 4px 0 8px rgba(255,255,255,0.1)',
+                }}
+              />
+            </div>
+          );
+        }
+        
+        if (isFoliageArea) {
+          // Render foliage canopy as large spherical clusters
+          const distFromCenter = Math.sqrt(Math.pow(x - 20, 2) + Math.pow(y - 6, 2));
+          const foliageHeight = Math.max(30, 60 - distFromCenter * 8);
+          const foliageSize = Math.max(24, 40 - distFromCenter * 4);
+          
+          tiles.push(
+            <div
+              key={`tree-foliage-${x}-${y}`}
+              className="absolute"
+              style={{
+                left: offsetX + screenX - foliageSize / 2,
+                top: offsetY + screenY - foliageHeight - 60,
+                width: foliageSize,
+                height: foliageHeight,
+                zIndex: y + x + 100 - Math.floor(distFromCenter),
               }}
-            />
-            {/* Tree right face */}
-            <div 
-              className="iso-tile-wall-right"
-              style={{ 
-                backgroundImage: `url(${texture})`,
-                backgroundSize: '32px 32px',
-                backgroundPosition: `${(y * 8) % 32}px 0`,
-                height: `${TREE_HEIGHT}px`,
-                filter: 'brightness(0.5)',
+            >
+              <div 
+                className="w-full h-full rounded-full"
+                style={{ 
+                  backgroundImage: `url(${treeFoliage})`,
+                  backgroundSize: '48px 48px',
+                  backgroundPosition: `${(x * 12) % 48}px ${(y * 12) % 48}px`,
+                  boxShadow: `
+                    inset -6px -6px 12px rgba(0,0,0,0.3),
+                    inset 6px 6px 12px rgba(255,255,255,0.15),
+                    0 8px 16px rgba(0,0,0,0.3)
+                  `,
+                  borderRadius: '50% 50% 40% 40%',
+                }}
+              />
+            </div>
+          );
+        } else {
+          // Ground-level tree tiles just show grass
+          tiles.push(
+            <div
+              key={`tree-ground-${x}-${y}`}
+              className="absolute"
+              style={{
+                left: offsetX + screenX - TILE_WIDTH / 2,
+                top: offsetY + screenY,
+                width: TILE_WIDTH,
+                height: TILE_HEIGHT,
+                zIndex: y + x,
               }}
-            />
-          </div>
-        );
+            >
+              <div 
+                className="iso-tile-floor"
+                style={{ 
+                  backgroundImage: `url(${grassTile})`,
+                  backgroundSize: '64px 64px',
+                  backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
+                }}
+              />
+            </div>
+          );
+        }
       }
 
       // Render walls with 3D effect
