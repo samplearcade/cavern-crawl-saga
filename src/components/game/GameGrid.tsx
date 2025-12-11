@@ -233,96 +233,104 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         );
       }
 
-      // Render tree as a standing upright 3D tree
+      // Render tree cells as grass floor, with one unified 3D tree rendered at a single point
       if (cell.type === 'tree' && depth === 0) {
-        // Check if this is a center trunk tile (where the tree stands)
-        const isTrunkBase = x === 20 && y >= 11 && y <= 13;
-        const isFoliageArea = y <= 10;
+        // Render grass under all tree cells
+        tiles.push(
+          <div
+            key={`tree-ground-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT,
+              zIndex: y + x,
+            }}
+          >
+            <div 
+              className="iso-tile-floor"
+              style={{ 
+                backgroundImage: `url(${grassTile})`,
+                backgroundSize: '64px 64px',
+                backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
+              }}
+            />
+          </div>
+        );
         
-        if (isTrunkBase) {
-          // Render tall vertical trunk
-          const TRUNK_HEIGHT = 80;
-          const TRUNK_WIDTH = 20;
+        // Only render the full 3D tree once at the center trunk position
+        if (x === 20 && y === 12) {
+          const treeIso = toIsometric(20, 12);
+          const TRUNK_WIDTH = 40;
+          const TRUNK_HEIGHT = 100;
+          const FOLIAGE_WIDTH = 120;
+          const FOLIAGE_HEIGHT = 80;
           
+          // Tree trunk
           tiles.push(
             <div
-              key={`tree-trunk-${x}-${y}`}
+              key="tree-trunk-main"
               className="absolute"
               style={{
-                left: offsetX + screenX - TRUNK_WIDTH / 2,
-                top: offsetY + screenY - TRUNK_HEIGHT,
+                left: offsetX + treeIso.screenX - TRUNK_WIDTH / 2,
+                top: offsetY + treeIso.screenY - TRUNK_HEIGHT + 10,
                 width: TRUNK_WIDTH,
                 height: TRUNK_HEIGHT,
-                zIndex: y + x + 50,
+                zIndex: 200,
               }}
             >
-              {/* Trunk body */}
               <div 
-                className="absolute inset-0 rounded-sm"
+                className="w-full h-full"
                 style={{ 
                   backgroundImage: `url(${treeBark})`,
                   backgroundSize: '40px 40px',
-                  boxShadow: 'inset -4px 0 8px rgba(0,0,0,0.4), inset 4px 0 8px rgba(255,255,255,0.1)',
+                  borderRadius: '8px 8px 12px 12px',
+                  boxShadow: 'inset -8px 0 16px rgba(0,0,0,0.4), inset 8px 0 16px rgba(255,255,255,0.1), 4px 8px 20px rgba(0,0,0,0.5)',
                 }}
               />
+              {/* Hole entrance in trunk */}
+              <div 
+                className="absolute flex items-center justify-center animate-pulse"
+                style={{
+                  left: TRUNK_WIDTH / 2 - 14,
+                  bottom: 20,
+                  width: 28,
+                  height: 36,
+                  background: 'radial-gradient(ellipse, hsl(0 0% 5%) 60%, hsl(25 30% 15%) 100%)',
+                  borderRadius: '50% 50% 45% 45%',
+                  boxShadow: 'inset 0 0 12px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.6)',
+                }}
+              >
+                <span style={{ fontSize: '1rem', filter: 'brightness(1.5)' }}>🕳️</span>
+              </div>
             </div>
           );
-        }
-        
-        if (isFoliageArea) {
-          // Render foliage canopy as large spherical clusters
-          const distFromCenter = Math.sqrt(Math.pow(x - 20, 2) + Math.pow(y - 6, 2));
-          const foliageHeight = Math.max(30, 60 - distFromCenter * 8);
-          const foliageSize = Math.max(24, 40 - distFromCenter * 4);
           
+          // Tree foliage canopy
           tiles.push(
             <div
-              key={`tree-foliage-${x}-${y}`}
+              key="tree-foliage-main"
               className="absolute"
               style={{
-                left: offsetX + screenX - foliageSize / 2,
-                top: offsetY + screenY - foliageHeight - 60,
-                width: foliageSize,
-                height: foliageHeight,
-                zIndex: y + x + 100 - Math.floor(distFromCenter),
+                left: offsetX + treeIso.screenX - FOLIAGE_WIDTH / 2,
+                top: offsetY + treeIso.screenY - TRUNK_HEIGHT - FOLIAGE_HEIGHT + 30,
+                width: FOLIAGE_WIDTH,
+                height: FOLIAGE_HEIGHT,
+                zIndex: 250,
               }}
             >
               <div 
-                className="w-full h-full rounded-full"
+                className="w-full h-full"
                 style={{ 
                   backgroundImage: `url(${treeFoliage})`,
-                  backgroundSize: '48px 48px',
-                  backgroundPosition: `${(x * 12) % 48}px ${(y * 12) % 48}px`,
-                  boxShadow: `
-                    inset -6px -6px 12px rgba(0,0,0,0.3),
-                    inset 6px 6px 12px rgba(255,255,255,0.15),
-                    0 8px 16px rgba(0,0,0,0.3)
-                  `,
+                  backgroundSize: '60px 60px',
                   borderRadius: '50% 50% 40% 40%',
-                }}
-              />
-            </div>
-          );
-        } else {
-          // Ground-level tree tiles just show grass
-          tiles.push(
-            <div
-              key={`tree-ground-${x}-${y}`}
-              className="absolute"
-              style={{
-                left: offsetX + screenX - TILE_WIDTH / 2,
-                top: offsetY + screenY,
-                width: TILE_WIDTH,
-                height: TILE_HEIGHT,
-                zIndex: y + x,
-              }}
-            >
-              <div 
-                className="iso-tile-floor"
-                style={{ 
-                  backgroundImage: `url(${grassTile})`,
-                  backgroundSize: '64px 64px',
-                  backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
+                  boxShadow: `
+                    inset -12px -8px 24px rgba(0,0,0,0.35),
+                    inset 12px 8px 24px rgba(255,255,255,0.12),
+                    0 12px 30px rgba(0,0,0,0.4)
+                  `,
                 }}
               />
             </div>
