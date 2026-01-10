@@ -1,13 +1,7 @@
 import { GameState, Direction, Monster } from '@/types/game';
 import playerSprite from '@/assets/player-squirrel.png';
-import goblinSprite from '@/assets/monster-goblin.png';
-import orcSprite from '@/assets/monster-orc.png';
-import trollSprite from '@/assets/monster-troll.png';
-import dragonSprite from '@/assets/monster-dragon.png';
 import grassTile from '@/assets/grass-tile.png';
 import nestTile from '@/assets/nest-tile.png';
-import treeBark from '@/assets/tree-bark.png';
-import treeFoliage from '@/assets/tree-foliage.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -74,8 +68,8 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
       floor: '120 50% 35%',
       grass: '120 55% 40%',
       nest: '35 60% 35%',
-      tree: '25 50% 25%',
-      treeEntrance: '25 30% 15%',
+      caveWall: '220 15% 25%',
+      caveWallSide: '220 15% 15%',
     };
     if (depth <= 1) return { wallTop: '240 8% 25%', wallSide: '240 8% 15%', floor: '240 6% 12%' };
     if (depth <= 2) return { wallTop: '220 10% 28%', wallSide: '220 10% 18%', floor: '220 8% 14%' };
@@ -151,13 +145,13 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         continue;
       }
 
-      // Render floor tiles (floor, stairs, grass, nest, tree_entrance)
-      if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'tree_entrance') {
+      // Render floor tiles (floor, stairs, grass, nest, cave_entrance)
+      if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'cave_entrance') {
         let tileBackground = `linear-gradient(135deg, hsl(${colors.floor}) 0%, hsl(${colors.floor} / 0.8) 100%)`;
         let tileSymbol: string | null = null;
         let isGrass = false;
         let isNest = false;
-        let isTreeEntrance = false;
+        let isCaveEntrance = false;
         
         if (cell.type === 'stairs') {
           tileBackground = 'linear-gradient(135deg, hsl(38 92% 40%) 0%, hsl(38 92% 25%) 100%)';
@@ -166,8 +160,8 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
           isGrass = true;
         } else if (cell.type === 'nest' && depth === 0) {
           isNest = true;
-        } else if (cell.type === 'tree_entrance' && depth === 0) {
-          isTreeEntrance = true;
+        } else if (cell.type === 'cave_entrance' && depth === 0) {
+          isCaveEntrance = true;
           tileSymbol = '🕳️';
         }
         
@@ -202,14 +196,12 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   backgroundPosition: `${(x * 12) % 48}px ${(y * 12) % 48}px`,
                 }}
               />
-            ) : isTreeEntrance ? (
+            ) : isCaveEntrance ? (
               <div 
-                className="iso-tile-floor"
+                className="iso-tile-floor animate-pulse"
                 style={{ 
-                  backgroundImage: `url(${treeBark})`,
-                  backgroundSize: '32px 32px',
-                  backgroundPosition: 'center',
-                  filter: 'brightness(0.4)',
+                  background: 'radial-gradient(ellipse, hsl(0 0% 5%) 40%, hsl(220 20% 15%) 100%)',
+                  boxShadow: 'inset 0 0 8px rgba(0,0,0,0.9)',
                 }}
               />
             ) : (
@@ -223,7 +215,7 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                 style={{ 
                   color: cell.type === 'stairs' ? 'hsl(38 92% 70%)' : 'white', 
                   zIndex: 1,
-                  fontSize: cell.type === 'tree_entrance' ? '0.7rem' : '0.75rem',
+                  fontSize: cell.type === 'cave_entrance' ? '0.7rem' : '0.75rem',
                 }}
               >
                 {tileSymbol}
@@ -233,109 +225,48 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
         );
       }
 
-      // Render tree cells as grass floor, with one unified 3D tree rendered at a single point
-      if (cell.type === 'tree' && depth === 0) {
-        // Render grass under all tree cells
+      // Render cave wall with 3D effect (surface level)
+      if (cell.type === 'cave_wall' && depth === 0) {
+        const CAVE_WALL_HEIGHT = 24;
+        const caveColors = colors as { caveWall?: string; caveWallSide?: string };
+        
         tiles.push(
           <div
-            key={`tree-ground-${x}-${y}`}
+            key={`cave-wall-${x}-${y}`}
             className="absolute"
             style={{
               left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY,
+              top: offsetY + screenY - CAVE_WALL_HEIGHT,
               width: TILE_WIDTH,
-              height: TILE_HEIGHT,
-              zIndex: y + x,
+              height: TILE_HEIGHT + CAVE_WALL_HEIGHT,
+              zIndex: y + x + 1,
             }}
           >
+            {/* Wall top face */}
             <div 
-              className="iso-tile-floor"
+              className="iso-tile-wall-top"
               style={{ 
-                backgroundImage: `url(${grassTile})`,
-                backgroundSize: '64px 64px',
-                backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
+                background: `linear-gradient(135deg, hsl(${caveColors.caveWall || '220 15% 25%'}) 0%, hsl(${caveColors.caveWall || '220 15% 25%'} / 0.8) 100%)`,
+              }}
+            />
+            {/* Wall left face */}
+            <div 
+              className="iso-tile-wall-left"
+              style={{ 
+                height: CAVE_WALL_HEIGHT,
+                background: `linear-gradient(180deg, hsl(${caveColors.caveWallSide || '220 15% 15%'}) 0%, hsl(${caveColors.caveWallSide || '220 15% 15%'} / 0.6) 100%)`,
+              }}
+            />
+            {/* Wall right face */}
+            <div 
+              className="iso-tile-wall-right"
+              style={{ 
+                height: CAVE_WALL_HEIGHT,
+                background: `linear-gradient(180deg, hsl(${caveColors.caveWallSide || '220 15% 15%'} / 0.8) 0%, hsl(${caveColors.caveWallSide || '220 15% 15%'} / 0.4) 100%)`,
               }}
             />
           </div>
         );
-        
-        // Only render the full 3D tree once at the center trunk position
-        if (x === 20 && y === 12) {
-          const treeIso = toIsometric(20, 12);
-          const TRUNK_WIDTH = 40;
-          const TRUNK_HEIGHT = 100;
-          const FOLIAGE_WIDTH = 120;
-          const FOLIAGE_HEIGHT = 80;
-          
-          // Tree trunk
-          tiles.push(
-            <div
-              key="tree-trunk-main"
-              className="absolute"
-              style={{
-                left: offsetX + treeIso.screenX - TRUNK_WIDTH / 2,
-                top: offsetY + treeIso.screenY - TRUNK_HEIGHT + 10,
-                width: TRUNK_WIDTH,
-                height: TRUNK_HEIGHT,
-                zIndex: 200,
-              }}
-            >
-              <div 
-                className="w-full h-full"
-                style={{ 
-                  backgroundImage: `url(${treeBark})`,
-                  backgroundSize: '40px 40px',
-                  borderRadius: '8px 8px 12px 12px',
-                  boxShadow: 'inset -8px 0 16px rgba(0,0,0,0.4), inset 8px 0 16px rgba(255,255,255,0.1), 4px 8px 20px rgba(0,0,0,0.5)',
-                }}
-              />
-              {/* Hole entrance in trunk */}
-              <div 
-                className="absolute flex items-center justify-center animate-pulse"
-                style={{
-                  left: TRUNK_WIDTH / 2 - 14,
-                  bottom: 20,
-                  width: 28,
-                  height: 36,
-                  background: 'radial-gradient(ellipse, hsl(0 0% 5%) 60%, hsl(25 30% 15%) 100%)',
-                  borderRadius: '50% 50% 45% 45%',
-                  boxShadow: 'inset 0 0 12px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.6)',
-                }}
-              >
-                <span style={{ fontSize: '1rem', filter: 'brightness(1.5)' }}>🕳️</span>
-              </div>
-            </div>
-          );
-          
-          // Tree foliage canopy
-          tiles.push(
-            <div
-              key="tree-foliage-main"
-              className="absolute"
-              style={{
-                left: offsetX + treeIso.screenX - FOLIAGE_WIDTH / 2,
-                top: offsetY + treeIso.screenY - TRUNK_HEIGHT - FOLIAGE_HEIGHT + 30,
-                width: FOLIAGE_WIDTH,
-                height: FOLIAGE_HEIGHT,
-                zIndex: 250,
-              }}
-            >
-              <div 
-                className="w-full h-full"
-                style={{ 
-                  backgroundImage: `url(${treeFoliage})`,
-                  backgroundSize: '60px 60px',
-                  borderRadius: '50% 50% 40% 40%',
-                  boxShadow: `
-                    inset -12px -8px 24px rgba(0,0,0,0.35),
-                    inset 12px 8px 24px rgba(255,255,255,0.12),
-                    0 12px 30px rgba(0,0,0,0.4)
-                  `,
-                }}
-              />
-            </div>
-          );
-        }
       }
 
       // Render walls with 3D effect

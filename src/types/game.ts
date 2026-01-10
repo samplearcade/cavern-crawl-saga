@@ -32,7 +32,7 @@ export interface Monster extends Entity {
   bossType?: 'crystal_guardian' | 'fungal_overmind' | 'cave_wyrm' | 'abyssal_horror' | 'void_tyrant';
 }
 
-export type CellType = 'floor' | 'wall' | 'stairs' | 'grass' | 'nest' | 'tree' | 'tree_entrance';
+export type CellType = 'floor' | 'wall' | 'stairs' | 'grass' | 'nest' | 'cave_wall' | 'cave_entrance';
 
 export interface Cell {
   type: CellType;
