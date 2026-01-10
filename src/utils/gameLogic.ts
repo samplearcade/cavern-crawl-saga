@@ -1,4 +1,5 @@
 import { GameState, Player, Monster, Cell, Position } from '@/types/game';
+import { Equipment, PlayerEquipment } from '@/types/equipment';
 
 const GRID_SIZE = 40;
 
@@ -17,7 +18,147 @@ export const createInitialPlayer = (): Player => ({
   color: 'hsl(var(--player))',
   direction: 'down',
   statPoints: 0,
+  baseAttack: 5,
+  baseDefense: 2,
+  baseMaxHp: 30,
+  equipment: {
+    weapon: null,
+    armor: null,
+    accessory: null,
+  },
+  inventory: {
+    items: [],
+    maxSlots: 10,
+  },
 });
+
+// Calculate total stats including equipment bonuses
+export const calculatePlayerStats = (player: Player): { attack: number; defense: number; maxHp: number } => {
+  let attack = player.baseAttack;
+  let defense = player.baseDefense;
+  let maxHp = player.baseMaxHp;
+
+  const slots: (keyof PlayerEquipment)[] = ['weapon', 'armor', 'accessory'];
+  for (const slot of slots) {
+    const item = player.equipment[slot];
+    if (item) {
+      attack += item.stats.attack || 0;
+      defense += item.stats.defense || 0;
+      maxHp += item.stats.maxHp || 0;
+    }
+  }
+
+  return { attack, defense, maxHp };
+};
+
+// Equip an item from inventory
+export const equipItem = (player: Player, item: Equipment): Player => {
+  const slot = item.slot;
+  const currentEquipped = player.equipment[slot];
+  
+  // Remove item from inventory
+  const newInventory = player.inventory.items.filter(i => i.id !== item.id);
+  
+  // If there's already an equipped item, move it to inventory
+  if (currentEquipped) {
+    newInventory.push(currentEquipped);
+  }
+  
+  const newPlayer = {
+    ...player,
+    equipment: {
+      ...player.equipment,
+      [slot]: item,
+    },
+    inventory: {
+      ...player.inventory,
+      items: newInventory,
+    },
+  };
+  
+  // Recalculate stats
+  const stats = calculatePlayerStats(newPlayer);
+  newPlayer.attack = stats.attack;
+  newPlayer.defense = stats.defense;
+  newPlayer.maxHp = stats.maxHp;
+  
+  // Adjust current HP if max HP changed
+  if (newPlayer.hp > newPlayer.maxHp) {
+    newPlayer.hp = newPlayer.maxHp;
+  }
+  
+  return newPlayer;
+};
+
+// Unequip an item to inventory
+export const unequipItem = (player: Player, slot: keyof PlayerEquipment): Player => {
+  const item = player.equipment[slot];
+  if (!item) return player;
+  
+  // Check if inventory has space
+  if (player.inventory.items.length >= player.inventory.maxSlots) {
+    return player; // No space
+  }
+  
+  const newPlayer = {
+    ...player,
+    equipment: {
+      ...player.equipment,
+      [slot]: null,
+    },
+    inventory: {
+      ...player.inventory,
+      items: [...player.inventory.items, item],
+    },
+  };
+  
+  // Recalculate stats
+  const stats = calculatePlayerStats(newPlayer);
+  newPlayer.attack = stats.attack;
+  newPlayer.defense = stats.defense;
+  newPlayer.maxHp = stats.maxHp;
+  
+  // Adjust current HP if max HP decreased
+  if (newPlayer.hp > newPlayer.maxHp) {
+    newPlayer.hp = newPlayer.maxHp;
+  }
+  
+  return newPlayer;
+};
+
+// Discard an item for XP
+export const discardItem = (player: Player, item: Equipment): { player: Player; xpGained: number } => {
+  const newInventory = player.inventory.items.filter(i => i.id !== item.id);
+  
+  return {
+    player: {
+      ...player,
+      inventory: {
+        ...player.inventory,
+        items: newInventory,
+      },
+    },
+    xpGained: item.xpValue,
+  };
+};
+
+// Add item to inventory (returns false if full)
+export const addItemToInventory = (player: Player, item: Equipment): { player: Player; success: boolean } => {
+  if (player.inventory.items.length >= player.inventory.maxSlots) {
+    return { player, success: false };
+  }
+  
+  return {
+    player: {
+      ...player,
+      inventory: {
+        ...player.inventory,
+        items: [...player.inventory.items, item],
+      },
+    },
+    success: true,
+  };
+};
 
 // Flood fill to find all reachable tiles from start position
 const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {

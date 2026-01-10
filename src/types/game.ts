@@ -1,3 +1,5 @@
+import { Equipment, PlayerEquipment, Inventory } from './equipment';
+
 export interface Position {
   x: number;
   y: number;
@@ -23,6 +25,12 @@ export interface Player extends Entity {
   xpToNextLevel: number;
   direction: Direction;
   statPoints: number;
+  equipment: PlayerEquipment;
+  inventory: Inventory;
+  // Base stats (without equipment)
+  baseAttack: number;
+  baseDefense: number;
+  baseMaxHp: number;
 }
 
 export interface Monster extends Entity {
