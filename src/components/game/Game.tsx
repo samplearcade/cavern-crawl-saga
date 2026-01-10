@@ -234,15 +234,15 @@ export const Game = () => {
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
       
-      // Check if stepped on stairs or tree entrance - auto descend
+      // Check if stepped on stairs or cave entrance - auto descend
       const cellType = prev.grid[newPos.y][newPos.x].type;
-      if (cellType === 'stairs' || cellType === 'tree_entrance') {
+      if (cellType === 'stairs' || cellType === 'cave_entrance') {
         const newDepth = prev.depth + 1;
         const isBossLevel = newDepth % 5 === 0 && newDepth > 0;
         
         if (prev.depth === 0) {
-          // Entering the tree from surface
-          addMessage(`🌳 You enter the hollow tree and descend into darkness...`);
+          // Entering the cave from surface
+          addMessage(`🕳️ You enter the dark cave and descend into the depths...`);
           toast.success('Welcome to the caves!', {
             description: 'Find the stairs to go deeper.',
           });
