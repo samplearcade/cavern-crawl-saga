@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Player, Monster, Direction } from '@/types/game';
+import { Equipment, PlayerEquipment } from '@/types/equipment';
 import {
   createInitialPlayer,
   generateCave,
@@ -10,17 +11,24 @@ import {
   performCombat,
   gainXP,
   moveMonsters,
+  equipItem,
+  unequipItem,
+  discardItem,
+  addItemToInventory,
 } from '@/utils/gameLogic';
+import { generateItemDrop } from '@/utils/itemDatabase';
 import { GameGrid } from './GameGrid';
 import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
 import { StatAllocation } from './StatAllocation';
+import { InventoryPanel } from './InventoryPanel';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export const Game = () => {
   const [statsOpen, setStatsOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [showStatAllocation, setShowStatAllocation] = useState(false);
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
@@ -166,6 +174,25 @@ export const Game = () => {
           updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
           console.log(`[MONSTERS REMAINING] ${updatedMonsters.length} monsters left`);
           
+          // Check for item drop
+          let playerWithItem = prev.player;
+          const droppedItem = generateItemDrop(prev.depth, monster.isBoss);
+          if (droppedItem) {
+            const addResult = addItemToInventory(prev.player, droppedItem);
+            if (addResult.success) {
+              playerWithItem = addResult.player;
+              addMessage(`💎 ${monster.name} dropped ${droppedItem.name}!`);
+              toast.success(`Item dropped!`, {
+                description: `${droppedItem.icon} ${droppedItem.name} added to inventory`,
+              });
+            } else {
+              addMessage(`💎 ${droppedItem.name} dropped but inventory is full!`);
+              toast.error('Inventory full!', {
+                description: `${droppedItem.name} was lost`,
+              });
+            }
+          }
+          
           // Calculate total XP including floor clear bonus
           let totalXp = monster.xpReward;
           let floorCleared = prev.floorCleared;
@@ -182,7 +209,7 @@ export const Game = () => {
           }
           
           // Gain XP and get updated player state
-          const xpResult = gainXP(prev.player, totalXp);
+          const xpResult = gainXP(playerWithItem, totalXp);
           console.log(`[PLAYER XP AFTER] ${xpResult.player.xp}/${xpResult.player.xpToNextLevel} (Level ${xpResult.player.level})`);
           console.log(`[LEVEL UP?] ${xpResult.leveledUp}`);
           addMessage(xpResult.message);
@@ -351,12 +378,15 @@ export const Game = () => {
       const newPlayer = { ...prev.player, statPoints: prev.player.statPoints - 1 };
       
       if (stat === 'attack') {
+        newPlayer.baseAttack += 1;
         newPlayer.attack += 1;
         addMessage(`Attack increased to ${newPlayer.attack}!`);
       } else if (stat === 'defense') {
+        newPlayer.baseDefense += 1;
         newPlayer.defense += 1;
         addMessage(`Defense increased to ${newPlayer.defense}!`);
       } else if (stat === 'maxHp') {
+        newPlayer.baseMaxHp += 3;
         newPlayer.maxHp += 3;
         newPlayer.hp += 3; // Also heal by the amount
         addMessage(`Max HP increased to ${newPlayer.maxHp}!`);
@@ -368,6 +398,50 @@ export const Game = () => {
       }
       
       return { ...prev, player: newPlayer };
+    });
+  };
+
+  const handleEquip = (item: Equipment) => {
+    setGameState(prev => {
+      const newPlayer = equipItem(prev.player, item);
+      addMessage(`Equipped ${item.name}`);
+      return { ...prev, player: newPlayer };
+    });
+  };
+
+  const handleUnequip = (slot: keyof PlayerEquipment) => {
+    setGameState(prev => {
+      const item = prev.player.equipment[slot];
+      if (!item) return prev;
+      
+      if (prev.player.inventory.items.length >= prev.player.inventory.maxSlots) {
+        addMessage('Inventory full! Cannot unequip.');
+        toast.error('Inventory full!');
+        return prev;
+      }
+      
+      const newPlayer = unequipItem(prev.player, slot);
+      addMessage(`Unequipped ${item.name}`);
+      return { ...prev, player: newPlayer };
+    });
+  };
+
+  const handleDiscard = (item: Equipment) => {
+    setGameState(prev => {
+      const result = discardItem(prev.player, item);
+      const xpResult = gainXP(result.player, result.xpGained);
+      
+      addMessage(`Discarded ${item.name} for ${result.xpGained} XP`);
+      toast.success(`+${result.xpGained} XP`, {
+        description: `${item.name} converted to experience`,
+      });
+      
+      if (xpResult.leveledUp) {
+        toast.success(xpResult.message);
+        setTimeout(() => setShowStatAllocation(true), 500);
+      }
+      
+      return { ...prev, player: xpResult.player };
     });
   };
 
@@ -572,6 +646,23 @@ export const Game = () => {
                 {gameState.player.statPoints > 0 ? `+${gameState.player.statPoints} pts` : 'Stats'}
               </div>
             </button>
+
+            {/* Inventory Button */}
+            <button
+              onClick={() => setInventoryOpen(true)}
+              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
+                gameState.player.inventory.items.length > 0 
+                  ? 'border-yellow-500 hover:bg-yellow-500/10' 
+                  : 'border-border hover:bg-muted/50'
+              }`}
+            >
+              <div className="text-xs pixel-text text-foreground">
+                🎒 Inventory
+              </div>
+              <div className="text-[9px] text-muted-foreground">
+                {gameState.player.inventory.items.length}/{gameState.player.inventory.maxSlots}
+              </div>
+            </button>
           </div>
 
           {/* Controls Overlay - Only show on depth 1 */}
@@ -596,6 +687,17 @@ export const Game = () => {
             player={gameState.player} 
             isOpen={statsOpen}
             onClose={() => setStatsOpen(false)}
+          />
+
+          {/* Inventory Panel */}
+          <InventoryPanel
+            isOpen={inventoryOpen}
+            onClose={() => setInventoryOpen(false)}
+            inventory={gameState.player.inventory}
+            equipment={gameState.player.equipment}
+            onEquip={handleEquip}
+            onUnequip={handleUnequip}
+            onDiscard={handleDiscard}
           />
 
           {/* Stat Allocation Modal */}
