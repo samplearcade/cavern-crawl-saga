@@ -15,6 +15,7 @@ import {
   unequipItem,
   discardItem,
   addItemToInventory,
+  castSpell,
 } from '@/utils/gameLogic';
 import { generateItemDrop } from '@/utils/itemDatabase';
 import { GameGrid } from './GameGrid';
@@ -287,7 +288,16 @@ export const Game = () => {
         // Generate new level
         const newLevelGrid = generateCave(newDepth);
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
-        const newPlayer = { ...updatedPlayer, position: { x: 20, y: 20 } };
+        // Restore some mana when descending
+        const manaRestore = Math.floor(updatedPlayer.maxMana * 0.3);
+        const newPlayer = { 
+          ...updatedPlayer, 
+          position: { x: 20, y: 20 },
+          mana: Math.min(updatedPlayer.mana + manaRestore, updatedPlayer.maxMana),
+        };
+        if (manaRestore > 0 && updatedPlayer.mana < updatedPlayer.maxMana) {
+          addMessage(`✨ Restored ${manaRestore} mana`);
+        }
         const newVisibleGrid = updateVisibility(newLevelGrid, newPlayer.position, newDepth);
 
         return {
@@ -371,7 +381,7 @@ export const Game = () => {
     });
   }, [gameState, addMessage]);
 
-  const handleStatAllocate = (stat: 'attack' | 'defense' | 'maxHp') => {
+  const handleStatAllocate = (stat: 'attack' | 'defense' | 'maxHp' | 'magic') => {
     setGameState(prev => {
       if (prev.player.statPoints <= 0) return prev;
       
@@ -390,6 +400,11 @@ export const Game = () => {
         newPlayer.maxHp += 3;
         newPlayer.hp += 3; // Also heal by the amount
         addMessage(`Max HP increased to ${newPlayer.maxHp}!`);
+      } else if (stat === 'magic') {
+        newPlayer.baseMagic += 2;
+        newPlayer.maxMana += 5; // Also increase max mana
+        newPlayer.mana = Math.min(newPlayer.mana + 5, newPlayer.maxMana); // Restore some mana
+        addMessage(`Magic increased to ${newPlayer.baseMagic}! Max Mana: ${newPlayer.maxMana}`);
       }
       
       // Close modal if no more points
@@ -445,6 +460,67 @@ export const Game = () => {
     });
   };
 
+  const handleCastSpell = useCallback(() => {
+    if (gameState.gameOver || gameState.depth === 0) return;
+
+    setGameState(prev => {
+      const result = castSpell(prev.player, prev.monsters);
+      addMessage(result.message);
+
+      if (!result.success) {
+        toast.error(result.message);
+        return prev;
+      }
+
+      // Update monsters with damage
+      let updatedMonsters = prev.monsters.map(m => {
+        const damage = result.damageDealt.find(d => d.monsterId === m.id);
+        if (damage) {
+          return { ...m, hp: Math.max(0, m.hp - damage.damage) };
+        }
+        return m;
+      });
+
+      // Remove killed monsters
+      updatedMonsters = updatedMonsters.filter(m => m.hp > 0);
+
+      let newPlayer = result.player;
+      let floorCleared = prev.floorCleared;
+
+      // Award XP for kills
+      if (result.totalXp > 0) {
+        // Check for floor clear bonus
+        if (updatedMonsters.length === 0 && !prev.floorCleared) {
+          const floorClearBonus = Math.floor(prev.initialMonsterCount * 5 * (1 + prev.depth * 0.2));
+          result.totalXp += floorClearBonus;
+          floorCleared = true;
+          addMessage(`🏆 Floor cleared! Bonus XP: +${floorClearBonus}`);
+          toast.success(`Floor ${prev.depth} cleared!`, {
+            description: `+${floorClearBonus} bonus XP!`,
+          });
+        }
+
+        const xpResult = gainXP(newPlayer, result.totalXp);
+        newPlayer = xpResult.player;
+        if (xpResult.leveledUp) {
+          toast.success(xpResult.message);
+          setTimeout(() => setShowStatAllocation(true), 500);
+        }
+      }
+
+      // Move monsters after spell
+      const movedMonsters = moveMonsters(updatedMonsters, prev.player.position, prev.grid);
+
+      return {
+        ...prev,
+        player: newPlayer,
+        monsters: movedMonsters,
+        turn: prev.turn + 1,
+        floorCleared,
+      };
+    });
+  }, [gameState.gameOver, gameState.depth, addMessage]);
+
   const handleRestart = () => {
     const player = createInitialPlayer();
     // Start at depth 0 (surface)
@@ -471,12 +547,14 @@ export const Game = () => {
   const moveIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const handleMoveRef = useRef(handleMove);
   const handleDescendRef = useRef(handleDescend);
+  const handleCastSpellRef = useRef(handleCastSpell);
   const gameOverRef = useRef(gameState.gameOver);
 
   // Update refs on each render
   useEffect(() => {
     handleMoveRef.current = handleMove;
     handleDescendRef.current = handleDescend;
+    handleCastSpellRef.current = handleCastSpell;
     gameOverRef.current = gameState.gameOver;
   });
 
@@ -529,9 +607,12 @@ export const Game = () => {
         if (!moveIntervalRef.current) {
           moveIntervalRef.current = setInterval(processMovement, 120);
         }
-      } else if (key === '.' || key === ' ') {
+      } else if (key === '.') {
         e.preventDefault();
-        handleMoveRef.current(0, 0);
+        handleMoveRef.current(0, 0); // Wait/skip turn
+      } else if (key === ' ') {
+        e.preventDefault();
+        handleCastSpellRef.current(); // Cast magic spell
       } else if (key === '>') {
         e.preventDefault();
         handleDescendRef.current();
@@ -607,6 +688,25 @@ export const Game = () => {
                 </div>
                 <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.hp}/{gameState.player.maxHp}
+                </span>
+              </div>
+            </div>
+
+            {/* Mana Bar */}
+            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
+              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Mana (Space)</div>
+              <div className="flex items-center gap-1">
+                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
+                  <div 
+                    className="h-full bg-blue-500 transition-all"
+                    style={{ 
+                      width: `${(gameState.player.mana / gameState.player.maxMana) * 100}%`,
+                      boxShadow: '0 0 8px rgba(59, 130, 246, 0.5)'
+                    }}
+                  />
+                </div>
+                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
+                  {gameState.player.mana}/{gameState.player.maxMana}
                 </span>
               </div>
             </div>

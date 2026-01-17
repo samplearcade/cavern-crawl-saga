@@ -30,6 +30,10 @@ export const createInitialPlayer = (): Player => ({
     items: [],
     maxSlots: 10,
   },
+  // Magic system
+  mana: 20,
+  maxMana: 20,
+  baseMagic: 8,
 });
 
 // Calculate total stats including equipment bonuses
@@ -156,6 +160,102 @@ export const addItemToInventory = (player: Player, item: Equipment): { player: P
         items: [...player.inventory.items, item],
       },
     },
+    success: true,
+  };
+};
+
+// Magic spell types
+export type SpellType = 'arcane_burst' | 'frost_nova' | 'fire_bolt';
+
+export interface SpellResult {
+  player: Player;
+  monstersHit: Monster[];
+  damageDealt: { monsterId: string; damage: number }[];
+  monstersKilled: Monster[];
+  totalXp: number;
+  message: string;
+  success: boolean;
+}
+
+// Cast arcane burst - damages all monsters within range
+export const castSpell = (
+  player: Player,
+  monsters: Monster[],
+  spellType: SpellType = 'arcane_burst'
+): SpellResult => {
+  const MANA_COST = 5;
+  const SPELL_RANGE = 3;
+  
+  // Check mana
+  if (player.mana < MANA_COST) {
+    return {
+      player,
+      monstersHit: [],
+      damageDealt: [],
+      monstersKilled: [],
+      totalXp: 0,
+      message: 'Not enough mana!',
+      success: false,
+    };
+  }
+  
+  // Find monsters in range
+  const monstersInRange = monsters.filter(m => {
+    const dx = Math.abs(m.position.x - player.position.x);
+    const dy = Math.abs(m.position.y - player.position.y);
+    return Math.max(dx, dy) <= SPELL_RANGE;
+  });
+  
+  if (monstersInRange.length === 0) {
+    // Still consume mana but no targets
+    return {
+      player: { ...player, mana: player.mana - MANA_COST },
+      monstersHit: [],
+      damageDealt: [],
+      monstersKilled: [],
+      totalXp: 0,
+      message: '✨ Arcane burst hits nothing!',
+      success: true,
+    };
+  }
+  
+  // Calculate damage based on magic stat
+  const baseDamage = player.baseMagic;
+  const damageDealt: { monsterId: string; damage: number }[] = [];
+  const monstersKilled: Monster[] = [];
+  let totalXp = 0;
+  
+  const updatedMonsters = monstersInRange.map(m => {
+    // Damage varies slightly
+    const variance = 0.8 + Math.random() * 0.4;
+    const damage = Math.floor(baseDamage * variance);
+    const newHp = Math.max(0, m.hp - damage);
+    
+    damageDealt.push({ monsterId: m.id, damage });
+    
+    if (newHp <= 0) {
+      monstersKilled.push(m);
+      totalXp += m.xpReward;
+    }
+    
+    return { ...m, hp: newHp };
+  });
+  
+  const killedCount = monstersKilled.length;
+  const hitCount = monstersInRange.length;
+  
+  let message = `✨ Arcane burst hits ${hitCount} ${hitCount === 1 ? 'enemy' : 'enemies'}!`;
+  if (killedCount > 0) {
+    message += ` ${killedCount} defeated! (+${totalXp} XP)`;
+  }
+  
+  return {
+    player: { ...player, mana: player.mana - MANA_COST },
+    monstersHit: monstersInRange,
+    damageDealt,
+    monstersKilled,
+    totalXp,
+    message,
     success: true,
   };
 };

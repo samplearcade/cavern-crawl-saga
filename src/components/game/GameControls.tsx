@@ -104,6 +104,7 @@ export const GameControls = ({ onMove, onDescend, canDescend, gameOver }: GameCo
       <div className="text-[9px] text-muted-foreground space-y-0.5 pt-1.5 border-t border-border">
         <div>• Arrow keys (diagonal too!)</div>
         <div>• Walk into monsters</div>
+        <div>• Space = Cast magic</div>
         <div>• Find stairs (›)</div>
       </div>
     </div>
