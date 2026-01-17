@@ -31,6 +31,7 @@ export const Game = () => {
   const [statsOpen, setStatsOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [showStatAllocation, setShowStatAllocation] = useState(false);
+  const [spellEffect, setSpellEffect] = useState<{ active: boolean; timestamp: number }>({ active: false, timestamp: 0 });
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
     // Start at depth 0 (surface)
@@ -463,6 +464,10 @@ export const Game = () => {
   const handleCastSpell = useCallback(() => {
     if (gameState.gameOver || gameState.depth === 0) return;
 
+    // Trigger spell effect animation
+    setSpellEffect({ active: true, timestamp: Date.now() });
+    setTimeout(() => setSpellEffect({ active: false, timestamp: 0 }), 700);
+
     setGameState(prev => {
       const result = castSpell(prev.player, prev.monsters);
       addMessage(result.message);
@@ -663,7 +668,7 @@ export const Game = () => {
         <div className="relative overflow-hidden w-full">
           {/* Game Grid Container with overflow handling */}
           <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
-            <GameGrid gameState={gameState} />
+            <GameGrid gameState={gameState} spellEffect={spellEffect} />
           </div>
           
           {/* Depth Display - Top Center */}
