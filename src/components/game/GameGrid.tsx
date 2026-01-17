@@ -5,6 +5,7 @@ import nestTile from '@/assets/nest-tile.png';
 
 interface GameGridProps {
   gameState: GameState;
+  spellEffect?: { active: boolean; timestamp: number };
 }
 
 // Isometric tile dimensions
@@ -36,7 +37,7 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
 const VIEWPORT_WIDTH = 600;
 const VIEWPORT_HEIGHT = 400;
 
-export const GameGrid = ({ gameState }: GameGridProps) => {
+export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
@@ -339,6 +340,80 @@ export const GameGrid = ({ gameState }: GameGridProps) => {
                   zIndex: -1,
                 }}
               />
+              {/* Spell effect - expanding rings */}
+              {spellEffect?.active && (
+                <>
+                  <div 
+                    key={`spell-ring-1-${spellEffect.timestamp}`}
+                    className="absolute pointer-events-none"
+                    style={{
+                      left: '50%',
+                      top: '50%',
+                      width: 200,
+                      height: 100,
+                      marginLeft: -100,
+                      marginTop: -40,
+                      border: '3px solid rgba(147, 197, 253, 0.8)',
+                      borderRadius: '50%',
+                      boxShadow: '0 0 20px rgba(147, 197, 253, 0.6), inset 0 0 20px rgba(147, 197, 253, 0.3)',
+                      animation: 'spell-ring-expand 0.6s ease-out forwards',
+                      zIndex: 1000,
+                    }}
+                  />
+                  <div 
+                    key={`spell-ring-2-${spellEffect.timestamp}`}
+                    className="absolute pointer-events-none"
+                    style={{
+                      left: '50%',
+                      top: '50%',
+                      width: 200,
+                      height: 100,
+                      marginLeft: -100,
+                      marginTop: -40,
+                      border: '2px solid rgba(196, 181, 253, 0.7)',
+                      borderRadius: '50%',
+                      boxShadow: '0 0 15px rgba(196, 181, 253, 0.5)',
+                      animation: 'spell-ring-expand 0.6s ease-out 0.1s forwards',
+                      opacity: 0,
+                      zIndex: 999,
+                    }}
+                  />
+                  <div 
+                    key={`spell-ring-3-${spellEffect.timestamp}`}
+                    className="absolute pointer-events-none"
+                    style={{
+                      left: '50%',
+                      top: '50%',
+                      width: 200,
+                      height: 100,
+                      marginLeft: -100,
+                      marginTop: -40,
+                      border: '1px solid rgba(251, 191, 36, 0.6)',
+                      borderRadius: '50%',
+                      boxShadow: '0 0 10px rgba(251, 191, 36, 0.4)',
+                      animation: 'spell-ring-expand 0.6s ease-out 0.2s forwards',
+                      opacity: 0,
+                      zIndex: 998,
+                    }}
+                  />
+                  {/* Center flash */}
+                  <div 
+                    key={`spell-flash-${spellEffect.timestamp}`}
+                    className="absolute pointer-events-none"
+                    style={{
+                      left: '50%',
+                      top: '50%',
+                      width: 60,
+                      height: 60,
+                      marginLeft: -30,
+                      marginTop: -30,
+                      background: 'radial-gradient(circle, rgba(147, 197, 253, 0.9) 0%, rgba(147, 197, 253, 0) 70%)',
+                      animation: 'spell-flash 0.4s ease-out forwards',
+                      zIndex: 1001,
+                    }}
+                  />
+                </>
+              )}
               {(() => {
                 const { sprite, flip } = getDirectionSprite(player.direction);
                 return (
