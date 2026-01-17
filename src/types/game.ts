@@ -31,6 +31,10 @@ export interface Player extends Entity {
   baseAttack: number;
   baseDefense: number;
   baseMaxHp: number;
+  // Magic system
+  mana: number;
+  maxMana: number;
+  baseMagic: number;
 }
 
 export interface Monster extends Entity {

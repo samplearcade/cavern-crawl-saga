@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 
 interface StatAllocationProps {
   player: Player;
-  onAllocate: (stat: 'attack' | 'defense' | 'maxHp') => void;
+  onAllocate: (stat: 'attack' | 'defense' | 'maxHp' | 'magic') => void;
   onClose: () => void;
 }
 
@@ -53,6 +53,17 @@ export const StatAllocation = ({ player, onAllocate, onClose }: StatAllocationPr
             <span className="flex justify-between w-full">
               <span>❤️ Max HP</span>
               <span className="text-muted-foreground">{player.maxHp} → {player.maxHp + 3}</span>
+            </span>
+          </Button>
+
+          <Button 
+            onClick={() => onAllocate('magic')}
+            className="w-full text-xs pixel-text"
+            variant="outline"
+          >
+            <span className="flex justify-between w-full">
+              <span>✨ Magic</span>
+              <span className="text-muted-foreground">{player.baseMagic} → {player.baseMagic + 2}</span>
             </span>
           </Button>
         </div>
