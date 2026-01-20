@@ -1,7 +1,7 @@
 import { GameState, Direction, Monster } from '@/types/game';
 import playerSprite from '@/assets/player-squirrel.png';
 import grassTile from '@/assets/grass-tile.png';
-import nestTile from '@/assets/nest-tile.png';
+import nestFloor from '@/assets/nest-floor.png';
 
 interface GameGridProps {
   gameState: GameState;
@@ -192,9 +192,9 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
               <div 
                 className="iso-tile-floor"
                 style={{ 
-                  backgroundImage: `url(${nestTile})`,
-                  backgroundSize: '48px 48px',
-                  backgroundPosition: `${(x * 12) % 48}px ${(y * 12) % 48}px`,
+                  backgroundImage: `url(${nestFloor})`,
+                  backgroundSize: '64px 64px',
+                  backgroundPosition: `${(x * 16) % 64}px ${(y * 16) % 64}px`,
                 }}
               />
             ) : isCaveEntrance ? (
@@ -304,6 +304,49 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
               className="iso-tile-wall-right"
               style={{ 
                 background: `linear-gradient(180deg, hsl(${colors.wallSide} / 0.8) 0%, hsl(${colors.wallSide} / 0.4) 100%)`,
+              }}
+            />
+          </div>
+        );
+      }
+
+      // Render nest walls with 3D woven twig effect (surface level)
+      if (cell.type === 'nest_wall' && depth === 0) {
+        const NEST_WALL_HEIGHT = 10;
+        
+        tiles.push(
+          <div
+            key={`nest-wall-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY - NEST_WALL_HEIGHT,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT + NEST_WALL_HEIGHT,
+              zIndex: y + x + 1,
+            }}
+          >
+            {/* Nest wall top face - woven twigs */}
+            <div 
+              className="iso-tile-wall-top"
+              style={{ 
+                background: `linear-gradient(135deg, hsl(30 45% 35%) 0%, hsl(25 40% 28%) 100%)`,
+              }}
+            />
+            {/* Nest wall left face - woven texture */}
+            <div 
+              className="iso-tile-wall-left"
+              style={{ 
+                height: NEST_WALL_HEIGHT,
+                background: `linear-gradient(180deg, hsl(30 40% 25%) 0%, hsl(25 35% 18%) 100%)`,
+              }}
+            />
+            {/* Nest wall right face */}
+            <div 
+              className="iso-tile-wall-right"
+              style={{ 
+                height: NEST_WALL_HEIGHT,
+                background: `linear-gradient(180deg, hsl(25 35% 22%) 0%, hsl(20 30% 15%) 100%)`,
               }}
             />
           </div>
