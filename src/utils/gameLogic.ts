@@ -908,6 +908,8 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
   let newXpToNextLevel = player.xpToNextLevel;
   let newMaxHp = player.maxHp;
   let newHp = player.hp;
+  let newMana = player.mana;
+  let newMaxMana = player.maxMana;
   let newStatPoints = player.statPoints;
   let leveledUp = false;
   let totalStatPointsGained = 0;
@@ -923,6 +925,8 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
     // Still give +5 max HP on level up as baseline
     newMaxHp += 5;
     newHp = newMaxHp;
+    // Fully restore mana on level up
+    newMana = newMaxMana;
     leveledUp = true;
     message = `Level up! You are now level ${newLevel}! +3 stat points`;
   }
@@ -937,6 +941,7 @@ export const gainXP = (player: Player, xp: number): { player: Player; leveledUp:
       xpToNextLevel: newXpToNextLevel,
       maxHp: newMaxHp,
       hp: newHp,
+      mana: newMana,
       statPoints: newStatPoints,
     },
     leveledUp, 
