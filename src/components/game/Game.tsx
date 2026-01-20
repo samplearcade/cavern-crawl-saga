@@ -486,11 +486,34 @@ export const Game = () => {
         return m;
       });
 
+      // Find killed monsters before filtering
+      const killedMonsters = updatedMonsters.filter(m => m.hp <= 0);
+      
       // Remove killed monsters
       updatedMonsters = updatedMonsters.filter(m => m.hp > 0);
 
       let newPlayer = result.player;
       let floorCleared = prev.floorCleared;
+
+      // Handle item drops for killed monsters
+      killedMonsters.forEach(monster => {
+        const droppedItem = generateItemDrop(prev.depth, monster.isBoss);
+        if (droppedItem) {
+          const addResult = addItemToInventory(newPlayer, droppedItem);
+          if (addResult.success) {
+            newPlayer = addResult.player;
+            addMessage(`💎 ${monster.name} dropped ${droppedItem.name}!`);
+            toast.success(`Item dropped!`, {
+              description: `${droppedItem.icon} ${droppedItem.name} added to inventory`,
+            });
+          } else {
+            addMessage(`💎 ${droppedItem.name} dropped but inventory is full!`);
+            toast.error('Inventory full!', {
+              description: `${droppedItem.name} was lost`,
+            });
+          }
+        }
+      });
 
       // Award XP for kills
       if (result.totalXp > 0) {
