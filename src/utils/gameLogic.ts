@@ -329,10 +329,46 @@ export const generateSurface = (): Cell[][] => {
     }))
   );
 
-  // Create nest in center (3x3)
-  for (let y = 19; y <= 21; y++) {
-    for (let x = 19; x <= 21; x++) {
-      grid[y][x].type = 'nest';
+  // Create a larger, more natural bird's nest shape (roughly circular, 7x7 with bowl effect)
+  // Nest center at 20,20
+  const nestCenterX = 20;
+  const nestCenterY = 20;
+  const nestRadius = 3;
+  
+  // Create nest floor (inner area)
+  for (let y = nestCenterY - nestRadius; y <= nestCenterY + nestRadius; y++) {
+    for (let x = nestCenterX - nestRadius; x <= nestCenterX + nestRadius; x++) {
+      // Create circular shape
+      const dx = x - nestCenterX;
+      const dy = y - nestCenterY;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      
+      if (distance <= nestRadius) {
+        grid[y][x].type = 'nest';
+      }
+    }
+  }
+  
+  // Create nest walls (raised edges around the nest) - but leave opening at the bottom
+  for (let y = nestCenterY - nestRadius - 1; y <= nestCenterY + nestRadius + 1; y++) {
+    for (let x = nestCenterX - nestRadius - 1; x <= nestCenterX + nestRadius + 1; x++) {
+      if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
+      
+      const dx = x - nestCenterX;
+      const dy = y - nestCenterY;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      
+      // Wall is at the edge (between radius and radius+1.2)
+      if (distance > nestRadius && distance <= nestRadius + 1.2) {
+        // Leave an opening at the bottom-right (positive x, positive y direction)
+        // This creates a natural entrance for the squirrel to climb out
+        const angle = Math.atan2(dy, dx);
+        const isOpening = angle > 0.3 && angle < 1.2; // Opening roughly at bottom-right
+        
+        if (!isOpening) {
+          grid[y][x].type = 'nest_wall';
+        }
+      }
     }
   }
 
