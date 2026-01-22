@@ -105,7 +105,9 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
         name: monster.name, 
         isBoss: monster.isBoss || false,
         monsterType: monster.type,
-        sprite: getMonsterSprite(monster)
+        sprite: getMonsterSprite(monster),
+        hp: monster.hp,
+        maxHp: monster.maxHp,
       };
     }
 
@@ -476,6 +478,9 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
           );
         } else if (content.type === 'monster') {
           const monsterSize = content.isBoss ? 28 : 22;
+          const hpPercent = content.hp && content.maxHp ? (content.hp / content.maxHp) * 100 : 100;
+          const hpBarWidth = content.isBoss ? 32 : 24;
+          
           tiles.push(
             <div
               key={`monster-${x}-${y}`}
@@ -488,6 +493,30 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
                 zIndex: entityZ,
               }}
             >
+              {/* Health bar above monster */}
+              <div
+                className="absolute"
+                style={{
+                  top: -8,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: hpBarWidth,
+                  height: 4,
+                  backgroundColor: 'hsl(0 0% 20%)',
+                  borderRadius: 2,
+                  overflow: 'hidden',
+                  border: '1px solid hsl(0 0% 10%)',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${hpPercent}%`,
+                    height: '100%',
+                    backgroundColor: hpPercent > 50 ? 'hsl(142 76% 36%)' : hpPercent > 25 ? 'hsl(38 92% 50%)' : 'hsl(0 84% 60%)',
+                    transition: 'width 0.2s ease-out',
+                  }}
+                />
+              </div>
               {content.isBoss && (
                 <div 
                   className="absolute animate-pulse rounded-full"
