@@ -1,8 +1,8 @@
-import { Equipment, PlayerEquipment, Inventory, RARITY_BG_CLASSES, RARITY_COLORS } from '@/types/equipment';
+import { Equipment, PlayerEquipment, Inventory, RARITY_BG_CLASSES, RARITY_COLORS, EquipmentStats } from '@/types/equipment';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { X, Trash2 } from 'lucide-react';
+import { X, ArrowUp, ArrowDown } from 'lucide-react';
 
 interface InventoryPanelProps {
   isOpen: boolean;
@@ -14,18 +14,38 @@ interface InventoryPanelProps {
   onDiscard: (item: Equipment) => void;
 }
 
+// Calculate total stat value for comparison
+const calculateTotalStats = (stats: EquipmentStats): number => {
+  return (stats.attack || 0) + (stats.defense || 0) + (stats.maxHp || 0);
+};
+
+// Compare item to currently equipped item in the same slot
+const compareToEquipped = (item: Equipment, equipment: PlayerEquipment): 'better' | 'worse' | 'equal' => {
+  const equippedItem = equipment[item.slot];
+  if (!equippedItem) return 'better'; // Any item is better than nothing
+  
+  const itemValue = calculateTotalStats(item.stats);
+  const equippedValue = calculateTotalStats(equippedItem.stats);
+  
+  if (itemValue > equippedValue) return 'better';
+  if (itemValue < equippedValue) return 'worse';
+  return 'equal';
+};
+
 const ItemSlot = ({ 
   item, 
   onClick, 
   onDiscard,
   showDiscard = false,
-  size = 'normal'
+  size = 'normal',
+  comparison,
 }: { 
   item: Equipment | null; 
   onClick?: () => void;
   onDiscard?: () => void;
   showDiscard?: boolean;
   size?: 'normal' | 'large';
+  comparison?: 'better' | 'worse' | 'equal';
 }) => {
   const sizeClasses = size === 'large' ? 'w-12 h-12 text-xl' : 'w-10 h-10 text-lg';
   
@@ -48,6 +68,20 @@ const ItemSlot = ({
             >
               {item.icon}
             </button>
+            {/* Comparison arrow indicator */}
+            {comparison && comparison !== 'equal' && (
+              <div 
+                className={`absolute -top-1 -left-1 w-4 h-4 rounded-full flex items-center justify-center ${
+                  comparison === 'better' ? 'bg-green-500' : 'bg-red-500'
+                }`}
+              >
+                {comparison === 'better' ? (
+                  <ArrowUp className="w-3 h-3 text-white" />
+                ) : (
+                  <ArrowDown className="w-3 h-3 text-white" />
+                )}
+              </div>
+            )}
             {showDiscard && onDiscard && (
               <button
                 onClick={(e) => { e.stopPropagation(); onDiscard(); }}
@@ -141,6 +175,7 @@ export const InventoryPanel = ({
           <div className="grid grid-cols-5 gap-2 min-h-[90px]">
             {Array.from({ length: inventory.maxSlots }).map((_, i) => {
               const item = inventory.items[i];
+              const comparison = item ? compareToEquipped(item, equipment) : undefined;
               return (
                 <ItemSlot
                   key={i}
@@ -148,6 +183,7 @@ export const InventoryPanel = ({
                   onClick={() => item && onEquip(item)}
                   onDiscard={() => item && onDiscard(item)}
                   showDiscard={!!item}
+                  comparison={comparison}
                 />
               );
             })}
