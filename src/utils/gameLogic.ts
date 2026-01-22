@@ -1,5 +1,5 @@
 import { GameState, Player, Monster, Cell, Position } from '@/types/game';
-import { Equipment, PlayerEquipment } from '@/types/equipment';
+import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable, isEquipment } from '@/types/equipment';
 
 const GRID_SIZE = 40;
 
@@ -131,7 +131,7 @@ export const unequipItem = (player: Player, slot: keyof PlayerEquipment): Player
 };
 
 // Discard an item for XP
-export const discardItem = (player: Player, item: Equipment): { player: Player; xpGained: number } => {
+export const discardItem = (player: Player, item: InventoryItem): { player: Player; xpGained: number } => {
   const newInventory = player.inventory.items.filter(i => i.id !== item.id);
   
   return {
@@ -147,7 +147,7 @@ export const discardItem = (player: Player, item: Equipment): { player: Player; 
 };
 
 // Add item to inventory (returns false if full)
-export const addItemToInventory = (player: Player, item: Equipment): { player: Player; success: boolean } => {
+export const addItemToInventory = (player: Player, item: InventoryItem): { player: Player; success: boolean } => {
   if (player.inventory.items.length >= player.inventory.maxSlots) {
     return { player, success: false };
   }
@@ -161,6 +161,62 @@ export const addItemToInventory = (player: Player, item: Equipment): { player: P
       },
     },
     success: true,
+  };
+};
+
+// Use a consumable item
+export interface UseConsumableResult {
+  player: Player;
+  success: boolean;
+  message: string;
+  healedAmount?: number;
+  manaRestored?: number;
+}
+
+export const useConsumable = (player: Player, consumable: Consumable): UseConsumableResult => {
+  // Remove consumable from inventory
+  const newInventory = player.inventory.items.filter(i => i.id !== consumable.id);
+  
+  let newPlayer = {
+    ...player,
+    inventory: {
+      ...player.inventory,
+      items: newInventory,
+    },
+  };
+  
+  let healedAmount = 0;
+  let manaRestored = 0;
+  let message = '';
+  
+  switch (consumable.consumableType) {
+    case 'health_potion':
+    case 'greater_health_potion':
+      const maxHeal = newPlayer.maxHp - newPlayer.hp;
+      healedAmount = Math.min(consumable.effectValue, maxHeal);
+      newPlayer.hp = Math.min(newPlayer.hp + consumable.effectValue, newPlayer.maxHp);
+      message = healedAmount > 0 
+        ? `Restored ${healedAmount} HP!` 
+        : 'Already at full health!';
+      break;
+      
+    case 'mana_potion':
+    case 'greater_mana_potion':
+      const maxMana = newPlayer.maxMana - newPlayer.mana;
+      manaRestored = Math.min(consumable.effectValue, maxMana);
+      newPlayer.mana = Math.min(newPlayer.mana + consumable.effectValue, newPlayer.maxMana);
+      message = manaRestored > 0 
+        ? `Restored ${manaRestored} mana!` 
+        : 'Already at full mana!';
+      break;
+  }
+  
+  return {
+    player: newPlayer,
+    success: true,
+    message,
+    healedAmount,
+    manaRestored,
   };
 };
 

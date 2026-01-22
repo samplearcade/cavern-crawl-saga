@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Player, Monster, Direction } from '@/types/game';
-import { Equipment, PlayerEquipment } from '@/types/equipment';
+import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
 import {
   createInitialPlayer,
   generateCave,
@@ -16,6 +16,7 @@ import {
   discardItem,
   addItemToInventory,
   castSpell,
+  useConsumable,
 } from '@/utils/gameLogic';
 import { generateItemDrop } from '@/utils/itemDatabase';
 import { GameGrid } from './GameGrid';
@@ -442,7 +443,7 @@ export const Game = () => {
     });
   };
 
-  const handleDiscard = (item: Equipment) => {
+  const handleDiscard = (item: InventoryItem) => {
     setGameState(prev => {
       const result = discardItem(prev.player, item);
       const xpResult = gainXP(result.player, result.xpGained);
@@ -458,6 +459,30 @@ export const Game = () => {
       }
       
       return { ...prev, player: xpResult.player };
+    });
+  };
+
+  const handleUseConsumable = (consumable: Consumable) => {
+    setGameState(prev => {
+      const result = useConsumable(prev.player, consumable);
+      
+      if (result.success) {
+        addMessage(`🧪 Used ${consumable.name}: ${result.message}`);
+        
+        if (result.healedAmount && result.healedAmount > 0) {
+          toast.success(`+${result.healedAmount} HP`, {
+            description: consumable.name,
+          });
+        } else if (result.manaRestored && result.manaRestored > 0) {
+          toast.success(`+${result.manaRestored} Mana`, {
+            description: consumable.name,
+          });
+        } else {
+          toast.info(result.message);
+        }
+      }
+      
+      return { ...prev, player: result.player };
     });
   };
 
@@ -826,6 +851,7 @@ export const Game = () => {
             onEquip={handleEquip}
             onUnequip={handleUnequip}
             onDiscard={handleDiscard}
+            onUseConsumable={handleUseConsumable}
           />
 
           {/* Stat Allocation Modal */}

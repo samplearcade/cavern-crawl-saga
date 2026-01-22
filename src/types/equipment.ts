@@ -2,22 +2,44 @@ export type EquipmentSlot = 'weapon' | 'armor' | 'accessory';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
+export type ConsumableType = 'health_potion' | 'mana_potion' | 'greater_health_potion' | 'greater_mana_potion';
+
 export interface EquipmentStats {
   attack?: number;
   defense?: number;
   maxHp?: number;
 }
 
-export interface Equipment {
+// Base item interface
+export interface BaseItem {
   id: string;
   name: string;
-  slot: EquipmentSlot;
   rarity: ItemRarity;
-  stats: EquipmentStats;
-  xpValue: number; // XP gained when discarding
+  xpValue: number;
   description: string;
   icon: string;
 }
+
+// Equipment that can be equipped
+export interface Equipment extends BaseItem {
+  type: 'equipment';
+  slot: EquipmentSlot;
+  stats: EquipmentStats;
+}
+
+// Consumable items like potions
+export interface Consumable extends BaseItem {
+  type: 'consumable';
+  consumableType: ConsumableType;
+  effectValue: number; // Amount to heal/restore
+}
+
+// Union type for any inventory item
+export type InventoryItem = Equipment | Consumable;
+
+// Type guards
+export const isEquipment = (item: InventoryItem): item is Equipment => item.type === 'equipment';
+export const isConsumable = (item: InventoryItem): item is Consumable => item.type === 'consumable';
 
 export interface PlayerEquipment {
   weapon: Equipment | null;
@@ -26,7 +48,7 @@ export interface PlayerEquipment {
 }
 
 export interface Inventory {
-  items: Equipment[];
+  items: InventoryItem[];
   maxSlots: number;
 }
 
