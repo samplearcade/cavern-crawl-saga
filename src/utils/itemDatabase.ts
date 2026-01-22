@@ -1,4 +1,4 @@
-import { Equipment, EquipmentSlot, ItemRarity } from '@/types/equipment';
+import { Equipment, EquipmentSlot, ItemRarity, Consumable, ConsumableType, InventoryItem } from '@/types/equipment';
 
 interface ItemTemplate {
   name: string;
@@ -9,6 +9,16 @@ interface ItemTemplate {
     defense?: number;
     maxHp?: number;
   };
+  baseXpValue: number;
+  description: string;
+  icon: string;
+}
+
+interface ConsumableTemplate {
+  name: string;
+  consumableType: ConsumableType;
+  rarity: ItemRarity;
+  baseEffectValue: number;
   baseXpValue: number;
   description: string;
   icon: string;
@@ -85,6 +95,20 @@ const ACCESSORIES: ItemTemplate[] = [
 
 const ALL_ITEMS = [...WEAPONS, ...ARMORS, ...ACCESSORIES];
 
+// Consumable potion templates
+const CONSUMABLES: ConsumableTemplate[] = [
+  // Health potions
+  { name: 'Minor Health Potion', consumableType: 'health_potion', rarity: 'common', baseEffectValue: 15, baseXpValue: 3, description: 'Restores a small amount of health.', icon: '🧪' },
+  { name: 'Health Potion', consumableType: 'health_potion', rarity: 'uncommon', baseEffectValue: 30, baseXpValue: 8, description: 'Restores health.', icon: '❤️‍🩹' },
+  { name: 'Greater Health Potion', consumableType: 'greater_health_potion', rarity: 'rare', baseEffectValue: 50, baseXpValue: 15, description: 'Restores a large amount of health.', icon: '💖' },
+  { name: 'Supreme Health Potion', consumableType: 'greater_health_potion', rarity: 'epic', baseEffectValue: 80, baseXpValue: 25, description: 'Fully restores health.', icon: '💗' },
+  // Mana potions
+  { name: 'Minor Mana Potion', consumableType: 'mana_potion', rarity: 'common', baseEffectValue: 10, baseXpValue: 3, description: 'Restores a small amount of mana.', icon: '🔵' },
+  { name: 'Mana Potion', consumableType: 'mana_potion', rarity: 'uncommon', baseEffectValue: 20, baseXpValue: 8, description: 'Restores mana.', icon: '💧' },
+  { name: 'Greater Mana Potion', consumableType: 'greater_mana_potion', rarity: 'rare', baseEffectValue: 35, baseXpValue: 15, description: 'Restores a large amount of mana.', icon: '💎' },
+  { name: 'Supreme Mana Potion', consumableType: 'greater_mana_potion', rarity: 'epic', baseEffectValue: 50, baseXpValue: 25, description: 'Fully restores mana.', icon: '🔮' },
+];
+
 // Rarity weights based on depth
 const getRarityWeights = (depth: number): Record<ItemRarity, number> => {
   if (depth <= 2) {
@@ -140,6 +164,7 @@ export const generateRandomItem = (depth: number, slot?: EquipmentSlot): Equipme
   
   return {
     id: `item-${++itemIdCounter}-${Date.now()}`,
+    type: 'equipment',
     name: template.name,
     slot: template.slot,
     rarity: template.rarity,
@@ -150,11 +175,45 @@ export const generateRandomItem = (depth: number, slot?: EquipmentSlot): Equipme
   };
 };
 
-export const generateItemDrop = (depth: number, isBoss: boolean = false): Equipment | null => {
+export const generateConsumable = (depth: number): Consumable => {
+  const rarity = selectRarity(depth);
+  
+  // Filter consumables by rarity (no legendary consumables)
+  const pool = CONSUMABLES.filter(c => c.rarity === rarity);
+  const finalPool = pool.length > 0 ? pool : CONSUMABLES.filter(c => c.rarity === 'common');
+  
+  const template = finalPool[Math.floor(Math.random() * finalPool.length)];
+  
+  // Scale effect value slightly with depth
+  const depthBonus = Math.floor(depth / 3);
+  const effectValue = template.baseEffectValue + depthBonus;
+  
+  // Scale XP value with depth
+  const xpValue = Math.floor(template.baseXpValue * (1 + depth * 0.1));
+  
+  return {
+    id: `consumable-${++itemIdCounter}-${Date.now()}`,
+    type: 'consumable',
+    name: template.name,
+    consumableType: template.consumableType,
+    rarity: template.rarity,
+    effectValue,
+    xpValue,
+    description: template.description,
+    icon: template.icon,
+  };
+};
+
+export const generateItemDrop = (depth: number, isBoss: boolean = false): InventoryItem | null => {
   // Drop chance increases with depth, bosses always drop
   const baseDropChance = isBoss ? 1 : 0.15 + (depth * 0.02);
   
   if (Math.random() > baseDropChance) return null;
+  
+  // 30% chance for consumable, 70% for equipment
+  if (Math.random() < 0.30) {
+    return generateConsumable(depth);
+  }
   
   return generateRandomItem(depth);
 };
