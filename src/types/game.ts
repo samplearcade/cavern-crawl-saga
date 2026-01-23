@@ -62,4 +62,5 @@ export interface GameState {
   turn: number;
   initialMonsterCount: number;
   floorCleared: boolean;
+  hiddenStairPos?: Position; // Stairs hidden until boss is defeated on boss floors
 }
