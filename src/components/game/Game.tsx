@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Player, Monster, Direction } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
+import { MetaProgression, RunStats, DEFAULT_META_PROGRESSION } from '@/types/metaProgression';
 import {
   createInitialPlayer,
   generateCave,
@@ -19,12 +20,19 @@ import {
   useConsumable,
 } from '@/utils/gameLogic';
 import { generateItemDrop } from '@/utils/itemDatabase';
+import { 
+  loadMetaProgression, 
+  applyMetaUpgrades, 
+  processRunEnd,
+  getXPMultiplier,
+} from '@/utils/metaProgression';
 import { GameGrid } from './GameGrid';
 import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
 import { StatAllocation } from './StatAllocation';
 import { InventoryPanel } from './InventoryPanel';
+import { DeathScreen } from './DeathScreen';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -33,8 +41,29 @@ export const Game = () => {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [showStatAllocation, setShowStatAllocation] = useState(false);
   const [spellEffect, setSpellEffect] = useState<{ active: boolean; timestamp: number }>({ active: false, timestamp: 0 });
+  
+  // Meta progression state
+  const [metaProgression, setMetaProgression] = useState<MetaProgression>(() => loadMetaProgression());
+  const [showDeathScreen, setShowDeathScreen] = useState(false);
+  const [deathStats, setDeathStats] = useState<{ runStats: RunStats; acornsEarned: number; newTip: string | null } | null>(null);
+  
+  // Run stats tracking
+  const runStatsRef = useRef<RunStats>({
+    depthReached: 0,
+    monstersKilled: 0,
+    bossesKilled: 0,
+    floorsCleared: 0,
+    damageDealt: 0,
+    damageTaken: 0,
+    itemsCollected: 0,
+    turnsPlayed: 0,
+    xpEarned: 0,
+  });
+  
   const [gameState, setGameState] = useState<GameState>(() => {
-    const player = createInitialPlayer();
+    const meta = loadMetaProgression();
+    const basePlayer = createInitialPlayer();
+    const player = applyMetaUpgrades(basePlayer, meta);
     // Start at depth 0 (surface)
     const { grid } = generateCave(0);
     const monsters: Monster[] = []; // No monsters on surface
@@ -173,6 +202,11 @@ export const Game = () => {
           console.log(`[MONSTER DEFEATED] ${monster.name} defeated! Awarding ${monster.xpReward} XP`);
           console.log(`[PLAYER XP BEFORE] ${prev.player.xp}/${prev.player.xpToNextLevel} (Level ${prev.player.level})`);
           addMessage(`${monster.name} is defeated! (+${monster.xpReward} XP)`);
+          
+          // Track run stats
+          runStatsRef.current.monstersKilled++;
+          runStatsRef.current.xpEarned += monster.xpReward;
+          if (monster.isBoss) runStatsRef.current.bossesKilled++;
           
           // Remove defeated monster first to check floor clear
           updatedMonsters = updatedMonsters.filter(m => m.id !== monster.id);
@@ -642,8 +676,41 @@ export const Game = () => {
     });
   }, [gameState.gameOver, gameState.depth, addMessage]);
 
+  // Handle death - process meta progression and show death screen
+  const handleDeath = useCallback(() => {
+    const stats = runStatsRef.current;
+    stats.depthReached = gameState.depth;
+    
+    const { newMeta, acornsEarned, newTip } = processRunEnd(metaProgression, stats);
+    setMetaProgression(newMeta);
+    setDeathStats({ runStats: stats, acornsEarned, newTip });
+    setShowDeathScreen(true);
+  }, [gameState.depth, metaProgression]);
+  
+  // Effect to trigger death screen when game over
+  useEffect(() => {
+    if (gameState.gameOver && !showDeathScreen) {
+      handleDeath();
+    }
+  }, [gameState.gameOver, showDeathScreen, handleDeath]);
+
   const handleRestart = () => {
-    const player = createInitialPlayer();
+    // Reset run stats
+    runStatsRef.current = {
+      depthReached: 0,
+      monstersKilled: 0,
+      bossesKilled: 0,
+      floorsCleared: 0,
+      damageDealt: 0,
+      damageTaken: 0,
+      itemsCollected: 0,
+      turnsPlayed: 0,
+      xpEarned: 0,
+    };
+    
+    // Create new player with meta upgrades applied
+    const basePlayer = createInitialPlayer();
+    const player = applyMetaUpgrades(basePlayer, metaProgression);
     // Start at depth 0 (surface)
     const { grid } = generateCave(0);
     
@@ -661,7 +728,15 @@ export const Game = () => {
     });
     setMessages([]);
     setShowStatAllocation(false);
-    toast.success('New adventure begins!');
+    setShowDeathScreen(false);
+    setDeathStats(null);
+    toast.success('New adventure begins!', {
+      description: `Run #${metaProgression.totalRuns + 1}`,
+    });
+  };
+  
+  const handleMetaUpdate = (newMeta: MetaProgression) => {
+    setMetaProgression(newMeta);
   };
 
   // Use refs to persist key state and functions across re-renders
@@ -932,21 +1007,16 @@ export const Game = () => {
             />
           )}
 
-          {/* Game Over Overlay - Center */}
-          {gameState.gameOver && (
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20">
-              <div className="bg-destructive/90 border-2 border-destructive rounded-sm p-6 text-center space-y-3 backdrop-blur-sm">
-                <div className="text-3xl font-bold pixel-text text-white">
-                  GAME OVER
-                </div>
-                <div className="text-sm text-white/90">
-                  You reached depth {gameState.depth} and level {gameState.player.level}
-                </div>
-                <Button onClick={handleRestart} className="w-full" variant="destructive">
-                  Restart Adventure
-                </Button>
-              </div>
-            </div>
+          {/* Death Screen with Meta Progression */}
+          {showDeathScreen && deathStats && (
+            <DeathScreen
+              runStats={deathStats.runStats}
+              acornsEarned={deathStats.acornsEarned}
+              meta={metaProgression}
+              newTip={deathStats.newTip}
+              onRestart={handleRestart}
+              onMetaUpdate={handleMetaUpdate}
+            />
           )}
         </div>
       </div>
