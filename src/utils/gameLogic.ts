@@ -441,10 +441,10 @@ export const generateSurface = (): Cell[][] => {
   return grid;
 };
 
-export const generateCave = (depth: number = 1): Cell[][] => {
+export const generateCave = (depth: number = 1): { grid: Cell[][]; stairPos: Position } => {
   // Depth 0 is the surface
   if (depth === 0) {
-    return generateSurface();
+    return { grid: generateSurface(), stairPos: { x: 0, y: 0 } };
   }
 
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
@@ -754,7 +754,7 @@ export const generateCave = (depth: number = 1): Cell[][] => {
   
   grid[stairPos.y][stairPos.x].type = 'stairs';
 
-  return grid;
+  return { grid, stairPos };
 };
 
 const countNeighbors = (grid: boolean[][], x: number, y: number): number => {

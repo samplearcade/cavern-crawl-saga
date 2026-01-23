@@ -36,7 +36,7 @@ export const Game = () => {
   const [gameState, setGameState] = useState<GameState>(() => {
     const player = createInitialPlayer();
     // Start at depth 0 (surface)
-    const grid = generateCave(0);
+    const { grid } = generateCave(0);
     const monsters: Monster[] = []; // No monsters on surface
     
     return {
@@ -49,6 +49,7 @@ export const Game = () => {
       turn: 0,
       initialMonsterCount: 0,
       floorCleared: true, // No monsters to clear on surface
+      hiddenStairPos: undefined,
     };
   });
 
@@ -201,6 +202,9 @@ export const Game = () => {
           let floorCleared = prev.floorCleared;
           
           // Check for floor clear bonus
+          let updatedGrid = prev.grid;
+          let hiddenStairPos = prev.hiddenStairPos;
+          
           if (updatedMonsters.length === 0 && !prev.floorCleared) {
             const floorClearBonus = Math.floor(prev.initialMonsterCount * 5 * (1 + prev.depth * 0.2));
             totalXp += floorClearBonus;
@@ -209,6 +213,24 @@ export const Game = () => {
             toast.success(`Floor ${prev.depth} cleared!`, {
               description: `+${floorClearBonus} bonus XP for defeating all ${prev.initialMonsterCount} enemies!`,
             });
+            
+            // Reveal hidden stairs on boss floors when boss is defeated
+            if (prev.hiddenStairPos && monster.isBoss) {
+              updatedGrid = prev.grid.map((row, y) =>
+                row.map((cell, x) => {
+                  if (x === prev.hiddenStairPos!.x && y === prev.hiddenStairPos!.y) {
+                    return { ...cell, type: 'stairs' as const };
+                  }
+                  return cell;
+                })
+              );
+              hiddenStairPos = undefined;
+              addMessage(`🚪 The stairs have been revealed! You may now descend.`);
+              toast.success('Boss defeated!', {
+                description: 'The path forward has been revealed!',
+                duration: 5000,
+              });
+            }
           }
           
           // Gain XP and get updated player state
@@ -226,8 +248,10 @@ export const Game = () => {
             ...prev,
             player: { ...xpResult.player, direction: newDirection },
             monsters: updatedMonsters,
+            grid: updatedGrid,
             turn: prev.turn + 1,
             floorCleared,
+            hiddenStairPos,
           };
         }
         
@@ -288,7 +312,16 @@ export const Game = () => {
         }
 
         // Generate new level
-        const newLevelGrid = generateCave(newDepth);
+        const { grid: newLevelGrid, stairPos } = generateCave(newDepth);
+        const isBossFloor = newDepth % 5 === 0 && newDepth > 0;
+        
+        // On boss floors, hide the stairs until boss is defeated
+        let hiddenStairPos: { x: number; y: number } | undefined = undefined;
+        if (isBossFloor) {
+          newLevelGrid[stairPos.y][stairPos.x].type = 'floor';
+          hiddenStairPos = stairPos;
+        }
+        
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
         // Restore some mana when descending
         const manaRestore = Math.floor(updatedPlayer.maxMana * 0.3);
@@ -311,6 +344,7 @@ export const Game = () => {
           turn: prev.turn + 1,
           initialMonsterCount: newMonsters.length,
           floorCleared: false,
+          hiddenStairPos,
         };
       }
       
@@ -366,10 +400,19 @@ export const Game = () => {
     }
 
     // Generate new level
-    const grid = generateCave(newDepth);
-    const monsters = generateMonsters(newDepth, grid);
+    const { grid: newGrid, stairPos } = generateCave(newDepth);
+    const isBossFloor = newDepth % 5 === 0;
+    
+    // On boss floors, hide the stairs until boss is defeated
+    let hiddenStairPos: { x: number; y: number } | undefined = undefined;
+    if (isBossFloor) {
+      newGrid[stairPos.y][stairPos.x].type = 'floor';
+      hiddenStairPos = stairPos;
+    }
+    
+    const monsters = generateMonsters(newDepth, newGrid);
     const player = { ...gameState.player, position: { x: 10, y: 10 } };
-    const visibleGrid = updateVisibility(grid, player.position, newDepth);
+    const visibleGrid = updateVisibility(newGrid, player.position, newDepth);
 
     setGameState({
       ...gameState,
@@ -380,6 +423,7 @@ export const Game = () => {
       turn: gameState.turn + 1,
       initialMonsterCount: monsters.length,
       floorCleared: false,
+      hiddenStairPos,
     });
   }, [gameState, addMessage]);
 
@@ -541,6 +585,9 @@ export const Game = () => {
       });
 
       // Award XP for kills
+      let updatedGrid = prev.grid;
+      let hiddenStairPos = prev.hiddenStairPos;
+      
       if (result.totalXp > 0) {
         // Check for floor clear bonus
         if (updatedMonsters.length === 0 && !prev.floorCleared) {
@@ -551,6 +598,25 @@ export const Game = () => {
           toast.success(`Floor ${prev.depth} cleared!`, {
             description: `+${floorClearBonus} bonus XP!`,
           });
+          
+          // Reveal hidden stairs on boss floors when boss is defeated
+          const bossKilled = killedMonsters.some(m => m.isBoss);
+          if (prev.hiddenStairPos && bossKilled) {
+            updatedGrid = prev.grid.map((row, y) =>
+              row.map((cell, x) => {
+                if (x === prev.hiddenStairPos!.x && y === prev.hiddenStairPos!.y) {
+                  return { ...cell, type: 'stairs' as const };
+                }
+                return cell;
+              })
+            );
+            hiddenStairPos = undefined;
+            addMessage(`🚪 The stairs have been revealed! You may now descend.`);
+            toast.success('Boss defeated!', {
+              description: 'The path forward has been revealed!',
+              duration: 5000,
+            });
+          }
         }
 
         const xpResult = gainXP(newPlayer, result.totalXp);
@@ -568,8 +634,10 @@ export const Game = () => {
         ...prev,
         player: newPlayer,
         monsters: movedMonsters,
+        grid: updatedGrid,
         turn: prev.turn + 1,
         floorCleared,
+        hiddenStairPos,
       };
     });
   }, [gameState.gameOver, gameState.depth, addMessage]);
@@ -577,7 +645,7 @@ export const Game = () => {
   const handleRestart = () => {
     const player = createInitialPlayer();
     // Start at depth 0 (surface)
-    const grid = generateCave(0);
+    const { grid } = generateCave(0);
     
     setGameState({
       player,
@@ -589,6 +657,7 @@ export const Game = () => {
       turn: 0,
       initialMonsterCount: 0,
       floorCleared: true,
+      hiddenStairPos: undefined,
     });
     setMessages([]);
     setShowStatAllocation(false);
