@@ -1,4 +1,5 @@
 import { GameState, Direction, Monster } from '@/types/game';
+import { RescuableCompanion } from '@/types/companion';
 import playerSprite from '@/assets/player-squirrel.png';
 import grassTile from '@/assets/grass-tile.png';
 import nestFloor from '@/assets/nest-floor.png';
@@ -6,6 +7,7 @@ import nestFloor from '@/assets/nest-floor.png';
 interface GameGridProps {
   gameState: GameState;
   spellEffect?: { active: boolean; timestamp: number };
+  rescuableCompanions?: RescuableCompanion[];
 }
 
 // Isometric tile dimensions
@@ -37,7 +39,7 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
 const VIEWPORT_WIDTH = 600;
 const VIEWPORT_HEIGHT = 400;
 
-export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
+export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [] }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
@@ -108,6 +110,21 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
         sprite: getMonsterSprite(monster),
         hp: monster.hp,
         maxHp: monster.maxHp,
+      };
+    }
+
+    // Rescuable companions
+    const companion = rescuableCompanions.find(c => c.position.x === x && c.position.y === y && !c.rescued);
+    if (companion && grid[y][x].visible) {
+      return {
+        type: 'companion' as const,
+        symbol: companion.template.icon,
+        color: 'hsl(45, 100%, 60%)',
+        name: companion.template.name,
+        isBoss: false,
+        monsterType: null,
+        sprite: null,
+        rarity: companion.template.rarity,
       };
     }
 
@@ -532,6 +549,38 @@ export const GameGrid = ({ gameState, spellEffect }: GameGridProps) => {
                 style={{
                   fontSize: content.isBoss ? '1.4rem' : '1.1rem',
                   textShadow: '0 2px 4px rgba(0,0,0,0.8)',
+                }}
+              >
+                {content.symbol}
+              </span>
+            </div>
+          );
+        } else if (content.type === 'companion') {
+          // Render rescuable companion with glowing effect
+          tiles.push(
+            <div
+              key={`companion-${x}-${y}`}
+              className="absolute flex items-center justify-center animate-pulse"
+              style={{
+                left: offsetX + screenX - 14,
+                top: offsetY + screenY - 14,
+                width: 28,
+                height: 28,
+                zIndex: entityZ,
+              }}
+            >
+              {/* Glow effect */}
+              <div 
+                className="absolute rounded-full"
+                style={{
+                  inset: -6,
+                  background: 'radial-gradient(circle, hsl(45 100% 60% / 0.5) 0%, transparent 70%)',
+                }} 
+              />
+              <span 
+                className="relative z-10 text-xl"
+                style={{
+                  filter: 'drop-shadow(0 0 8px hsl(45 100% 60%))',
                 }}
               >
                 {content.symbol}

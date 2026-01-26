@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Player, Monster, Direction } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
 import { MetaProgression, RunStats, DEFAULT_META_PROGRESSION } from '@/types/metaProgression';
+import { Companion, RescuableCompanion, MAX_COMPANIONS } from '@/types/companion';
 import {
   createInitialPlayer,
   generateCave,
@@ -26,12 +27,22 @@ import {
   processRunEnd,
   getXPMultiplier,
 } from '@/utils/metaProgression';
+import {
+  generateRescuableCompanion,
+  rescueCompanion,
+  canRescueCompanion,
+  getCompanionAtPosition,
+  getCompanionXPMultiplier,
+  getCompanionDodgeChance,
+  calculateCompanionBonuses,
+} from '@/utils/companionLogic';
 import { GameGrid } from './GameGrid';
 import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
 import { StatAllocation } from './StatAllocation';
 import { InventoryPanel } from './InventoryPanel';
+import { CompanionPanel } from './CompanionPanel';
 import { DeathScreen } from './DeathScreen';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -39,6 +50,7 @@ import { toast } from 'sonner';
 export const Game = () => {
   const [statsOpen, setStatsOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [companionsOpen, setCompanionsOpen] = useState(false);
   const [showStatAllocation, setShowStatAllocation] = useState(false);
   const [spellEffect, setSpellEffect] = useState<{ active: boolean; timestamp: number }>({ active: false, timestamp: 0 });
   
@@ -46,6 +58,10 @@ export const Game = () => {
   const [metaProgression, setMetaProgression] = useState<MetaProgression>(() => loadMetaProgression());
   const [showDeathScreen, setShowDeathScreen] = useState(false);
   const [deathStats, setDeathStats] = useState<{ runStats: RunStats; acornsEarned: number; newTip: string | null } | null>(null);
+  
+  // Companion system state
+  const [companions, setCompanions] = useState<Companion[]>([]);
+  const [rescuableCompanions, setRescuableCompanions] = useState<RescuableCompanion[]>([]);
   
   // Run stats tracking
   const runStatsRef = useRef<RunStats>({
@@ -318,6 +334,24 @@ export const Game = () => {
         };
       }
 
+      // Check for companion at new position (before movement)
+      const companionHere = getCompanionAtPosition(newPos, rescuableCompanions);
+      if (companionHere && canRescueCompanion(companions)) {
+        // Rescue the companion!
+        const newCompanion = rescueCompanion(companionHere, prev.depth);
+        setCompanions(prev => [...prev, newCompanion]);
+        setRescuableCompanions(prev => prev.filter(c => c.id !== companionHere.id));
+        
+        addMessage(`🐾 ${companionHere.template.rescueMessage}`);
+        toast.success(`${newCompanion.icon} ${newCompanion.name} rescued!`, {
+          description: newCompanion.ability.description,
+          duration: 4000,
+        });
+      } else if (companionHere && !canRescueCompanion(companions)) {
+        addMessage(`🐾 You already have ${MAX_COMPANIONS} companions. ${companionHere.template.name} scurries away...`);
+        setRescuableCompanions(prev => prev.filter(c => c.id !== companionHere.id));
+      }
+
       // Normal movement
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
@@ -357,6 +391,16 @@ export const Game = () => {
         }
         
         const newMonsters = generateMonsters(newDepth, newLevelGrid);
+        
+        // Generate companion for this floor (outside of setState to update companion state)
+        const newCompanion = generateRescuableCompanion(newDepth, newLevelGrid, { x: 20, y: 20 });
+        if (newCompanion) {
+          setRescuableCompanions([newCompanion]);
+          addMessage(`🐾 You sense a small creature nearby...`);
+        } else {
+          setRescuableCompanions([]);
+        }
+        
         // Restore some mana when descending
         const manaRestore = Math.floor(updatedPlayer.maxMana * 0.3);
         const newPlayer = { 
@@ -730,6 +774,8 @@ export const Game = () => {
     setShowStatAllocation(false);
     setShowDeathScreen(false);
     setDeathStats(null);
+    setCompanions([]); // Reset companions for new run
+    setRescuableCompanions([]);
     toast.success('New adventure begins!', {
       description: `Run #${metaProgression.totalRuns + 1}`,
     });
@@ -860,7 +906,7 @@ export const Game = () => {
         <div className="relative overflow-hidden w-full">
           {/* Game Grid Container with overflow handling */}
           <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
-            <GameGrid gameState={gameState} spellEffect={spellEffect} />
+            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} />
           </div>
           
           {/* Depth Display - Top Center */}
@@ -949,7 +995,7 @@ export const Game = () => {
               onClick={() => setInventoryOpen(true)}
               className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
                 gameState.player.inventory.items.length > 0 
-                  ? 'border-yellow-500 hover:bg-yellow-500/10' 
+                  ? 'border-secondary hover:bg-secondary/10' 
                   : 'border-border hover:bg-muted/50'
               }`}
             >
@@ -958,6 +1004,23 @@ export const Game = () => {
               </div>
               <div className="text-[9px] text-muted-foreground">
                 {gameState.player.inventory.items.length}/{gameState.player.inventory.maxSlots}
+              </div>
+            </button>
+
+            {/* Companions Button */}
+            <button
+              onClick={() => setCompanionsOpen(true)}
+              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
+                companions.length > 0 
+                  ? 'border-primary hover:bg-primary/10' 
+                  : 'border-border hover:bg-muted/50'
+              }`}
+            >
+              <div className="text-xs pixel-text text-foreground">
+                🐾 Companions
+              </div>
+              <div className="text-[9px] text-muted-foreground">
+                {companions.length}/{MAX_COMPANIONS}
               </div>
             </button>
           </div>
@@ -996,6 +1059,13 @@ export const Game = () => {
             onUnequip={handleUnequip}
             onDiscard={handleDiscard}
             onUseConsumable={handleUseConsumable}
+          />
+
+          {/* Companion Panel */}
+          <CompanionPanel
+            companions={companions}
+            isOpen={companionsOpen}
+            onClose={() => setCompanionsOpen(false)}
           />
 
           {/* Stat Allocation Modal */}
