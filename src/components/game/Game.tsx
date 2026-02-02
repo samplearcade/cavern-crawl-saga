@@ -858,6 +858,7 @@ export const Game = () => {
     setDeathStats(null);
     setCompanions([]); // Reset companions for new run
     setRescuableCompanions([]);
+    setChests([]); // Reset chests for new run
     toast.success('New adventure begins!', {
       description: `Run #${metaProgression.totalRuns + 1}`,
     });

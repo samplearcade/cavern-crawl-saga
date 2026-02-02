@@ -1,18 +1,20 @@
 import { Cell, Position, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
+import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
 
 interface MinimapProps {
   grid: Cell[][];
   playerPosition: Position;
   monsters: Monster[];
   rescuableCompanions?: RescuableCompanion[];
+  chests?: Chest[];
   depth: number;
 }
 
 const MINIMAP_SIZE = 120;
 const CELL_SIZE = 3;
 
-export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = [], depth }: MinimapProps) => {
+export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = [], chests = [], depth }: MinimapProps) => {
   const gridHeight = grid.length;
   const gridWidth = grid[0]?.length || 0;
   
