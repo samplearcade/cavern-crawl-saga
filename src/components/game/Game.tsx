@@ -3,6 +3,7 @@ import { GameState, Player, Monster, Direction } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
 import { MetaProgression, RunStats, DEFAULT_META_PROGRESSION } from '@/types/metaProgression';
 import { Companion, RescuableCompanion, MAX_COMPANIONS } from '@/types/companion';
+import { Chest } from '@/types/chest';
 import {
   createInitialPlayer,
   generateCave,
@@ -36,6 +37,14 @@ import {
   getCompanionDodgeChance,
   calculateCompanionBonuses,
 } from '@/utils/companionLogic';
+import {
+  generateChest,
+  getChestAtPosition,
+  createMimicFromChest,
+  generateChestLoot,
+  getChestRarityName,
+} from '@/utils/chestLogic';
+import { CHEST_RARITY_COLORS } from '@/types/chest';
 import { GameGrid } from './GameGrid';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
