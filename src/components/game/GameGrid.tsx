@@ -130,6 +130,21 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
       };
     }
 
+    // Chests
+    const chest = chests.find(c => c.position.x === x && c.position.y === y && !c.opened);
+    if (chest && grid[y][x].visible) {
+      return {
+        type: 'chest' as const,
+        symbol: chest.icon,
+        color: CHEST_RARITY_COLORS[chest.rarity],
+        name: chest.rarity,
+        isBoss: false,
+        monsterType: null,
+        sprite: null,
+        chestRarity: chest.rarity,
+      };
+    }
+
     return null;
   };
 
