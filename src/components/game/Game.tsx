@@ -1025,20 +1025,15 @@ export const Game = () => {
             </button>
           </div>
 
-          {/* Controls Overlay - Only show on depth 1 */}
-          {gameState.depth === 1 && (
-            <div className="absolute bottom-2 right-2 z-10">
-              <GameControls
-                onMove={handleMove}
-                onDescend={handleDescend}
-                canDescend={canDescend}
-                gameOver={gameState.gameOver}
-              />
-            </div>
-          )}
-
-          {/* Message Log Overlay - Bottom Left */}
-          <div className="absolute bottom-2 left-2 z-10">
+          {/* Minimap and Message Log - Bottom Left */}
+          <div className="absolute bottom-2 left-2 z-10 space-y-2">
+            <Minimap 
+              grid={gameState.grid}
+              playerPosition={gameState.player.position}
+              monsters={gameState.monsters}
+              rescuableCompanions={rescuableCompanions}
+              depth={gameState.depth}
+            />
             <MessageLog messages={messages} />
           </div>
 
