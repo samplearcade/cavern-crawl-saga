@@ -474,6 +474,15 @@ export const Game = () => {
           setRescuableCompanions([]);
         }
         
+        // Generate chest for this floor (very rare)
+        const newChest = generateChest(newDepth, newLevelGrid, { x: 20, y: 20 });
+        if (newChest) {
+          setChests([newChest]);
+          addMessage(`✨ Something glimmers in the darkness...`);
+        } else {
+          setChests([]);
+        }
+        
         // Restore some mana when descending
         const manaRestore = Math.floor(updatedPlayer.maxMana * 0.3);
         const newPlayer = { 
