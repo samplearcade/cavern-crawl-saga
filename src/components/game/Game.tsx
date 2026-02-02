@@ -46,8 +46,6 @@ import { DeathScreen } from './DeathScreen';
 import { Minimap } from './Minimap';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
 
 export const Game = () => {
   const [statsOpen, setStatsOpen] = useState(false);
