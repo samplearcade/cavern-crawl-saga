@@ -118,13 +118,13 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
       {/* Legend */}
       <div className="flex justify-center gap-2 mt-1 text-[8px] text-muted-foreground">
         <span className="flex items-center gap-0.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500" /> You
+          <span className="w-1.5 h-1.5 rounded-full bg-primary" /> You
         </span>
         <span className="flex items-center gap-0.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500" /> Enemy
+          <span className="w-1.5 h-1.5 rounded-full bg-destructive" /> Enemy
         </span>
         <span className="flex items-center gap-0.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-yellow-400" /> ▼/🐾
+          <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> ▼/🐾
         </span>
       </div>
     </div>

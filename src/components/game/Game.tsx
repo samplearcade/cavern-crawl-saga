@@ -37,13 +37,15 @@ import {
   calculateCompanionBonuses,
 } from '@/utils/companionLogic';
 import { GameGrid } from './GameGrid';
-import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
 import { StatAllocation } from './StatAllocation';
 import { InventoryPanel } from './InventoryPanel';
 import { CompanionPanel } from './CompanionPanel';
 import { DeathScreen } from './DeathScreen';
+import { Minimap } from './Minimap';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
