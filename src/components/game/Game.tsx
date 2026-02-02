@@ -988,7 +988,7 @@ export const Game = () => {
         <div className="relative overflow-hidden w-full">
           {/* Game Grid Container with overflow handling */}
           <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
-            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} />
+            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} chests={chests} />
           </div>
           
           {/* Depth Display - Top Center */}
