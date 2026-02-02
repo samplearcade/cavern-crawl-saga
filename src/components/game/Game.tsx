@@ -536,7 +536,7 @@ export const Game = () => {
         turn: prev.turn + 1,
       };
     });
-  }, [gameState.gameOver, addMessage, rescuableCompanions, companions]);
+  }, [gameState.gameOver, addMessage, rescuableCompanions, companions, chests]);
 
   const handleDescend = useCallback(() => {
     const cell = gameState.grid[gameState.player.position.y][gameState.player.position.x];
