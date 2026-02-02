@@ -604,6 +604,53 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
               </span>
             </div>
           );
+        } else if (content.type === 'chest') {
+          // Render chest with glowing effect based on rarity
+          const chestColor = content.color;
+          tiles.push(
+            <div
+              key={`chest-${x}-${y}`}
+              className="absolute flex items-center justify-center"
+              style={{
+                left: offsetX + screenX - 14,
+                top: offsetY + screenY - 14,
+                width: 28,
+                height: 28,
+                zIndex: entityZ,
+              }}
+            >
+              {/* Glow effect */}
+              <div 
+                className="absolute rounded-full animate-pulse"
+                style={{
+                  inset: -8,
+                  background: `radial-gradient(circle, ${chestColor} / 0.6 0%, transparent 70%)`,
+                }} 
+              />
+              {/* Chest base shadow */}
+              <div 
+                className="absolute"
+                style={{
+                  bottom: -2,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: 20,
+                  height: 6,
+                  background: 'rgba(0,0,0,0.4)',
+                  borderRadius: '50%',
+                  filter: 'blur(2px)',
+                }}
+              />
+              <span 
+                className="relative z-10 text-xl"
+                style={{
+                  filter: `drop-shadow(0 0 10px ${chestColor})`,
+                }}
+              >
+                {content.symbol}
+              </span>
+            </div>
+          );
         }
       }
     }
