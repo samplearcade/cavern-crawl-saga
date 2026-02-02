@@ -364,6 +364,67 @@ export const Game = () => {
         setRescuableCompanions(prev => prev.filter(c => c.id !== companionHere.id));
       }
 
+      // Check for chest at new position
+      const chestHere = getChestAtPosition(newPos, chests);
+      if (chestHere && !chestHere.opened) {
+        if (chestHere.isMimic) {
+          // It's a mimic! Create monster and add to game state
+          const mimic = createMimicFromChest(chestHere, prev.depth);
+          addMessage(`⚠️ The ${getChestRarityName(chestHere.rarity)} springs to life! It's a ${mimic.name}!`);
+          toast.error(`IT'S A MIMIC!`, {
+            description: `The chest was a ${mimic.name} in disguise!`,
+            duration: 4000,
+          });
+          
+          // Mark chest as opened and add mimic to monsters
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...prev.player, direction: newDirection },
+            monsters: [...prev.monsters, mimic],
+            turn: prev.turn + 1,
+          };
+        } else {
+          // Real treasure chest! Generate loot
+          const loot = generateChestLoot(chestHere, prev.depth);
+          const chestName = getChestRarityName(chestHere.rarity);
+          
+          addMessage(`📦 You open a ${chestName}!`);
+          toast.success(`${chestHere.icon} ${chestName} opened!`, {
+            description: `Found ${loot.length} item${loot.length > 1 ? 's' : ''}!`,
+            duration: 4000,
+          });
+          
+          // Try to add all loot items to inventory
+          let updatedPlayer = prev.player;
+          let itemsAdded = 0;
+          
+          for (const item of loot) {
+            const result = addItemToInventory(updatedPlayer, item);
+            if (result.success) {
+              updatedPlayer = result.player;
+              itemsAdded++;
+              addMessage(`  💎 Found ${item.icon} ${item.name}!`);
+            } else {
+              addMessage(`  ❌ ${item.name} lost - inventory full!`);
+            }
+          }
+          
+          runStatsRef.current.itemsCollected += itemsAdded;
+          
+          // Mark chest as opened
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...updatedPlayer, position: newPos, direction: newDirection },
+            grid: updateVisibility(prev.grid, newPos, prev.depth),
+            turn: prev.turn + 1,
+          };
+        }
+      }
+
       // Normal movement
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
