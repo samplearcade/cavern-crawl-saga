@@ -72,6 +72,9 @@ export const Game = () => {
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [rescuableCompanions, setRescuableCompanions] = useState<RescuableCompanion[]>([]);
   
+  // Chest system state
+  const [chests, setChests] = useState<Chest[]>([]);
+  
   // Run stats tracking
   const runStatsRef = useRef<RunStats>({
     depthReached: 0,
