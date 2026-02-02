@@ -41,7 +41,7 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
 const VIEWPORT_WIDTH = 600;
 const VIEWPORT_HEIGHT = 400;
 
-export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [] }: GameGridProps) => {
+export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], chests = [] }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
