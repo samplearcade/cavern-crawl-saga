@@ -91,6 +91,22 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
             ))
           }
           
+          {/* Chests (colored by rarity) */}
+          {chests
+            .filter(c => !c.opened && grid[c.position.y]?.[c.position.x]?.visible)
+            .map(chest => (
+              <rect
+                key={chest.id}
+                x={offsetX + chest.position.x * scaledCellSize}
+                y={offsetY + chest.position.y * scaledCellSize}
+                width={scaledCellSize * 1.2}
+                height={scaledCellSize * 1.2}
+                fill={CHEST_RARITY_COLORS[chest.rarity]}
+                className="animate-pulse"
+              />
+            ))
+          }
+          
           {/* Monsters (red dots) */}
           {monsters
             .filter(m => grid[m.position.y]?.[m.position.x]?.visible)
