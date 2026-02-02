@@ -1,5 +1,6 @@
 import { GameState, Direction, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
+import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
 import playerSprite from '@/assets/player-squirrel.png';
 import grassTile from '@/assets/grass-tile.png';
 import nestFloor from '@/assets/nest-floor.png';
@@ -8,6 +9,7 @@ interface GameGridProps {
   gameState: GameState;
   spellEffect?: { active: boolean; timestamp: number };
   rescuableCompanions?: RescuableCompanion[];
+  chests?: Chest[];
 }
 
 // Isometric tile dimensions
