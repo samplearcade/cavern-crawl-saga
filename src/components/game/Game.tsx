@@ -1115,6 +1115,7 @@ export const Game = () => {
               playerPosition={gameState.player.position}
               monsters={gameState.monsters}
               rescuableCompanions={rescuableCompanions}
+              chests={chests}
               depth={gameState.depth}
             />
             <MessageLog messages={messages} />
