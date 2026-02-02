@@ -1,18 +1,20 @@
 import { Cell, Position, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
+import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
 
 interface MinimapProps {
   grid: Cell[][];
   playerPosition: Position;
   monsters: Monster[];
   rescuableCompanions?: RescuableCompanion[];
+  chests?: Chest[];
   depth: number;
 }
 
 const MINIMAP_SIZE = 120;
 const CELL_SIZE = 3;
 
-export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = [], depth }: MinimapProps) => {
+export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = [], chests = [], depth }: MinimapProps) => {
   const gridHeight = grid.length;
   const gridWidth = grid[0]?.length || 0;
   
@@ -89,6 +91,22 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
             ))
           }
           
+          {/* Chests (colored by rarity) */}
+          {chests
+            .filter(c => !c.opened && grid[c.position.y]?.[c.position.x]?.visible)
+            .map(chest => (
+              <rect
+                key={chest.id}
+                x={offsetX + chest.position.x * scaledCellSize}
+                y={offsetY + chest.position.y * scaledCellSize}
+                width={scaledCellSize * 1.2}
+                height={scaledCellSize * 1.2}
+                fill={CHEST_RARITY_COLORS[chest.rarity]}
+                className="animate-pulse"
+              />
+            ))
+          }
+          
           {/* Monsters (red dots) */}
           {monsters
             .filter(m => grid[m.position.y]?.[m.position.x]?.visible)
@@ -116,7 +134,7 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
       </div>
       
       {/* Legend */}
-      <div className="flex justify-center gap-2 mt-1 text-[8px] text-muted-foreground">
+      <div className="flex justify-center gap-1.5 mt-1 text-[8px] text-muted-foreground flex-wrap">
         <span className="flex items-center gap-0.5">
           <span className="w-1.5 h-1.5 rounded-full bg-primary" /> You
         </span>
@@ -125,6 +143,9 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
         </span>
         <span className="flex items-center gap-0.5">
           <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> ▼/🐾
+        </span>
+        <span className="flex items-center gap-0.5">
+          <span className="w-1.5 h-1.5 rounded-sm" style={{ background: 'hsl(45 100% 55%)' }} /> 📦
         </span>
       </div>
     </div>

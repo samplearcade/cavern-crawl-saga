@@ -1,5 +1,6 @@
 import { GameState, Direction, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
+import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
 import playerSprite from '@/assets/player-squirrel.png';
 import grassTile from '@/assets/grass-tile.png';
 import nestFloor from '@/assets/nest-floor.png';
@@ -8,6 +9,7 @@ interface GameGridProps {
   gameState: GameState;
   spellEffect?: { active: boolean; timestamp: number };
   rescuableCompanions?: RescuableCompanion[];
+  chests?: Chest[];
 }
 
 // Isometric tile dimensions
@@ -39,7 +41,7 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
 const VIEWPORT_WIDTH = 600;
 const VIEWPORT_HEIGHT = 400;
 
-export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [] }: GameGridProps) => {
+export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], chests = [] }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
@@ -125,6 +127,21 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [] }: G
         monsterType: null,
         sprite: null,
         rarity: companion.template.rarity,
+      };
+    }
+
+    // Chests
+    const chest = chests.find(c => c.position.x === x && c.position.y === y && !c.opened);
+    if (chest && grid[y][x].visible) {
+      return {
+        type: 'chest' as const,
+        symbol: chest.icon,
+        color: CHEST_RARITY_COLORS[chest.rarity],
+        name: chest.rarity,
+        isBoss: false,
+        monsterType: null,
+        sprite: null,
+        chestRarity: chest.rarity,
       };
     }
 
@@ -581,6 +598,53 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [] }: G
                 className="relative z-10 text-xl"
                 style={{
                   filter: 'drop-shadow(0 0 8px hsl(45 100% 60%))',
+                }}
+              >
+                {content.symbol}
+              </span>
+            </div>
+          );
+        } else if (content.type === 'chest') {
+          // Render chest with glowing effect based on rarity
+          const chestColor = content.color;
+          tiles.push(
+            <div
+              key={`chest-${x}-${y}`}
+              className="absolute flex items-center justify-center"
+              style={{
+                left: offsetX + screenX - 14,
+                top: offsetY + screenY - 14,
+                width: 28,
+                height: 28,
+                zIndex: entityZ,
+              }}
+            >
+              {/* Glow effect */}
+              <div 
+                className="absolute rounded-full animate-pulse"
+                style={{
+                  inset: -8,
+                  background: `radial-gradient(circle, ${chestColor} / 0.6 0%, transparent 70%)`,
+                }} 
+              />
+              {/* Chest base shadow */}
+              <div 
+                className="absolute"
+                style={{
+                  bottom: -2,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: 20,
+                  height: 6,
+                  background: 'rgba(0,0,0,0.4)',
+                  borderRadius: '50%',
+                  filter: 'blur(2px)',
+                }}
+              />
+              <span 
+                className="relative z-10 text-xl"
+                style={{
+                  filter: `drop-shadow(0 0 10px ${chestColor})`,
                 }}
               >
                 {content.symbol}

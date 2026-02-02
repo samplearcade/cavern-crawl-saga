@@ -3,6 +3,7 @@ import { GameState, Player, Monster, Direction } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
 import { MetaProgression, RunStats, DEFAULT_META_PROGRESSION } from '@/types/metaProgression';
 import { Companion, RescuableCompanion, MAX_COMPANIONS } from '@/types/companion';
+import { Chest } from '@/types/chest';
 import {
   createInitialPlayer,
   generateCave,
@@ -36,6 +37,14 @@ import {
   getCompanionDodgeChance,
   calculateCompanionBonuses,
 } from '@/utils/companionLogic';
+import {
+  generateChest,
+  getChestAtPosition,
+  createMimicFromChest,
+  generateChestLoot,
+  getChestRarityName,
+} from '@/utils/chestLogic';
+import { CHEST_RARITY_COLORS } from '@/types/chest';
 import { GameGrid } from './GameGrid';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
@@ -62,6 +71,9 @@ export const Game = () => {
   // Companion system state
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [rescuableCompanions, setRescuableCompanions] = useState<RescuableCompanion[]>([]);
+  
+  // Chest system state
+  const [chests, setChests] = useState<Chest[]>([]);
   
   // Run stats tracking
   const runStatsRef = useRef<RunStats>({
@@ -352,6 +364,67 @@ export const Game = () => {
         setRescuableCompanions(prev => prev.filter(c => c.id !== companionHere.id));
       }
 
+      // Check for chest at new position
+      const chestHere = getChestAtPosition(newPos, chests);
+      if (chestHere && !chestHere.opened) {
+        if (chestHere.isMimic) {
+          // It's a mimic! Create monster and add to game state
+          const mimic = createMimicFromChest(chestHere, prev.depth);
+          addMessage(`⚠️ The ${getChestRarityName(chestHere.rarity)} springs to life! It's a ${mimic.name}!`);
+          toast.error(`IT'S A MIMIC!`, {
+            description: `The chest was a ${mimic.name} in disguise!`,
+            duration: 4000,
+          });
+          
+          // Mark chest as opened and add mimic to monsters
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...prev.player, direction: newDirection },
+            monsters: [...prev.monsters, mimic],
+            turn: prev.turn + 1,
+          };
+        } else {
+          // Real treasure chest! Generate loot
+          const loot = generateChestLoot(chestHere, prev.depth);
+          const chestName = getChestRarityName(chestHere.rarity);
+          
+          addMessage(`📦 You open a ${chestName}!`);
+          toast.success(`${chestHere.icon} ${chestName} opened!`, {
+            description: `Found ${loot.length} item${loot.length > 1 ? 's' : ''}!`,
+            duration: 4000,
+          });
+          
+          // Try to add all loot items to inventory
+          let updatedPlayer = prev.player;
+          let itemsAdded = 0;
+          
+          for (const item of loot) {
+            const result = addItemToInventory(updatedPlayer, item);
+            if (result.success) {
+              updatedPlayer = result.player;
+              itemsAdded++;
+              addMessage(`  💎 Found ${item.icon} ${item.name}!`);
+            } else {
+              addMessage(`  ❌ ${item.name} lost - inventory full!`);
+            }
+          }
+          
+          runStatsRef.current.itemsCollected += itemsAdded;
+          
+          // Mark chest as opened
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...updatedPlayer, position: newPos, direction: newDirection },
+            grid: updateVisibility(prev.grid, newPos, prev.depth),
+            turn: prev.turn + 1,
+          };
+        }
+      }
+
       // Normal movement
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
@@ -399,6 +472,15 @@ export const Game = () => {
           addMessage(`🐾 You sense a small creature nearby...`);
         } else {
           setRescuableCompanions([]);
+        }
+        
+        // Generate chest for this floor (very rare)
+        const newChest = generateChest(newDepth, newLevelGrid, { x: 20, y: 20 });
+        if (newChest) {
+          setChests([newChest]);
+          addMessage(`✨ Something glimmers in the darkness...`);
+        } else {
+          setChests([]);
         }
         
         // Restore some mana when descending
@@ -454,7 +536,7 @@ export const Game = () => {
         turn: prev.turn + 1,
       };
     });
-  }, [gameState.gameOver, addMessage, rescuableCompanions, companions]);
+  }, [gameState.gameOver, addMessage, rescuableCompanions, companions, chests]);
 
   const handleDescend = useCallback(() => {
     const cell = gameState.grid[gameState.player.position.y][gameState.player.position.x];
@@ -776,6 +858,7 @@ export const Game = () => {
     setDeathStats(null);
     setCompanions([]); // Reset companions for new run
     setRescuableCompanions([]);
+    setChests([]); // Reset chests for new run
     toast.success('New adventure begins!', {
       description: `Run #${metaProgression.totalRuns + 1}`,
     });
@@ -906,7 +989,7 @@ export const Game = () => {
         <div className="relative overflow-hidden w-full">
           {/* Game Grid Container with overflow handling */}
           <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
-            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} />
+            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} chests={chests} />
           </div>
           
           {/* Depth Display - Top Center */}
@@ -1032,6 +1115,7 @@ export const Game = () => {
               playerPosition={gameState.player.position}
               monsters={gameState.monsters}
               rescuableCompanions={rescuableCompanions}
+              chests={chests}
               depth={gameState.depth}
             />
             <MessageLog messages={messages} />
