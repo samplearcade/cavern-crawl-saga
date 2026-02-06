@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { GameState, Direction, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
 import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
@@ -37,11 +38,19 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
   return { screenX, screenY };
 };
 
-// Viewport dimensions (fixed size window)
-const VIEWPORT_WIDTH = 600;
-const VIEWPORT_HEIGHT = 400;
+// Hook to track window size
+const useWindowSize = () => {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return size;
+};
 
 export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], chests = [] }: GameGridProps) => {
+  const { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT } = useWindowSize();
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
@@ -658,7 +667,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
 
   return (
     <div 
-      className="relative bg-card/50 border border-border rounded-lg overflow-hidden mx-auto"
+      className="relative overflow-hidden"
       style={{
         width: VIEWPORT_WIDTH,
         height: VIEWPORT_HEIGHT,
