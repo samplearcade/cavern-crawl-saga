@@ -38,9 +38,16 @@ const toIsometric = (x: number, y: number): { screenX: number; screenY: number }
   return { screenX, screenY };
 };
 
-// Viewport dimensions (fills the screen)
-const VIEWPORT_WIDTH = typeof window !== 'undefined' ? window.innerWidth : 1200;
-const VIEWPORT_HEIGHT = typeof window !== 'undefined' ? window.innerHeight : 800;
+// Hook to track window size
+const useWindowSize = () => {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return size;
+};
 
 export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], chests = [] }: GameGridProps) => {
   const { grid, player, monsters, depth } = gameState;
