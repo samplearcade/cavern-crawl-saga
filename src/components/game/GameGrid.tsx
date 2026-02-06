@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { GameState, Direction, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
 import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
