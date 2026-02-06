@@ -975,20 +975,10 @@ export const Game = () => {
   const canDescend = gameState.grid[gameState.player.position.y]?.[gameState.player.position.x]?.type === 'stairs';
 
   return (
-    <div className="min-h-screen bg-background p-2">
-      <div className="max-w-7xl mx-auto">
-        <header className="text-center mb-2">
-          <h1 className="text-2xl font-bold pixel-text text-primary mb-1 glow-torch">
-            CAVE DELVER
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            A Roguelike Adventure into the Depths
-          </p>
-        </header>
-
-        <div className="relative overflow-hidden w-full">
-          {/* Game Grid Container with overflow handling */}
-          <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
+    <div className="h-screen w-screen bg-background overflow-hidden">
+        <div className="relative w-full h-full">
+          {/* Game Grid Container - fills entire screen */}
+          <div className="absolute inset-0 flex justify-center items-center overflow-hidden">
             <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} chests={chests} />
           </div>
           
