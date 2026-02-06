@@ -11,8 +11,8 @@ interface MinimapProps {
   depth: number;
 }
 
-const MINIMAP_SIZE = 120;
-const CELL_SIZE = 3;
+const MINIMAP_SIZE = 80;
+const CELL_SIZE = 2;
 
 export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = [], chests = [], depth }: MinimapProps) => {
   const gridHeight = grid.length;
