@@ -50,6 +50,7 @@ const useWindowSize = () => {
 };
 
 export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], chests = [] }: GameGridProps) => {
+  const { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT } = useWindowSize();
   const { grid, player, monsters, depth } = gameState;
   
   const gridWidth = grid[0]?.length || 0;
