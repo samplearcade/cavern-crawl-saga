@@ -667,7 +667,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
 
   return (
     <div 
-      className="relative bg-card/50 border border-border rounded-lg overflow-hidden mx-auto"
+      className="relative overflow-hidden"
       style={{
         width: VIEWPORT_WIDTH,
         height: VIEWPORT_HEIGHT,
