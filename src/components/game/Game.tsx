@@ -1150,7 +1150,6 @@ export const Game = () => {
             />
           )}
         </div>
-      </div>
     </div>
   );
 };

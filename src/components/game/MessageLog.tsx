@@ -16,7 +16,7 @@ export const MessageLog = ({ messages }: MessageLogProps) => {
       <h3 className="text-[7px] font-bold pixel-text mb-0.5 text-muted-foreground sticky top-0 bg-card/80">
         Log
       </h3>
-      <div className="space-y-0.5 text-[10px]">
+      <div className="space-y-0 text-[7px] leading-tight">
         {messages.length === 0 ? (
           <div className="text-muted-foreground italic">Messages will appear here...</div>
         ) : (
