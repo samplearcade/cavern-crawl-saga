@@ -983,10 +983,10 @@ export const Game = () => {
           </div>
           
           {/* Depth Display - Top Center */}
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm">
-              <div className="text-center pixel-text text-sm text-secondary">
-                {gameState.depth === 0 ? '🌳 Surface' : `Depth ${gameState.depth}`}
+          <div className="absolute top-1 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="bg-card/80 border border-border rounded-sm px-1.5 py-0.5 backdrop-blur-sm">
+              <div className="text-center pixel-text text-[10px] text-secondary">
+                {gameState.depth === 0 ? '🌳 Surface' : `⛏ Depth ${gameState.depth}`}
               </div>
             </div>
           </div>
