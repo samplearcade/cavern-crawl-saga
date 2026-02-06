@@ -1091,7 +1091,7 @@ export const Game = () => {
           </div>
 
           {/* Minimap and Message Log - Bottom Left */}
-          <div className="absolute bottom-2 left-2 z-10 space-y-2">
+          <div className="absolute bottom-1 left-1 z-10 space-y-1">
             <Minimap 
               grid={gameState.grid}
               playerPosition={gameState.player.position}
