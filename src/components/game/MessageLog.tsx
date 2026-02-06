@@ -17,16 +17,14 @@ export const MessageLog = ({ messages }: MessageLogProps) => {
         Message Log
       </h3>
       <div className="space-y-0.5 text-[10px]">
-        {messages.filter(msg => msg.includes('XP') || msg.includes('Level')).length === 0 ? (
-          <div className="text-muted-foreground italic">Experience gains will appear here...</div>
+        {messages.length === 0 ? (
+          <div className="text-muted-foreground italic">Messages will appear here...</div>
         ) : (
-          messages
-            .filter(msg => msg.includes('XP') || msg.includes('Level'))
-            .map((msg, i) => (
-              <div key={i} className="text-foreground">
-                › {msg}
-              </div>
-            ))
+          messages.map((msg, i) => (
+            <div key={i} className="text-foreground">
+              › {msg}
+            </div>
+          ))
         )}
         <div ref={endRef} />
       </div>
