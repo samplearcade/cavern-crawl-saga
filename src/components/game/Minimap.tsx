@@ -29,9 +29,9 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
   const offsetY = (MINIMAP_SIZE - mapHeight) / 2;
 
   return (
-    <div className="bg-card/90 border border-border rounded-sm p-1.5 backdrop-blur-sm">
-      <div className="text-[9px] pixel-text text-muted-foreground mb-1 text-center">
-        {depth === 0 ? '🌳 Surface' : `📍 Depth ${depth}`}
+    <div className="bg-card/80 border border-border rounded-sm p-1 backdrop-blur-sm">
+      <div className="text-[7px] pixel-text text-muted-foreground mb-0.5 text-center">
+        {depth === 0 ? '🌳 Surface' : `📍 D${depth}`}
       </div>
       <div 
         className="relative overflow-hidden rounded-sm"
