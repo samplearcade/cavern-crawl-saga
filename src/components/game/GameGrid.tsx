@@ -471,9 +471,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         );
       }
 
-      // --- NEST WALLS ---
+      // --- ROOTS / NEST WALLS ---
       if (cell.type === 'nest_wall' && depth === 0) {
-        const NEST_WALL_HEIGHT = 14;
+        const ROOT_HEIGHT = 12;
         
         tiles.push(
           <div
@@ -481,30 +481,28 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             className="absolute"
             style={{
               left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - NEST_WALL_HEIGHT,
+              top: offsetY + screenY - ROOT_HEIGHT,
               width: TILE_WIDTH,
-              height: TILE_HEIGHT + NEST_WALL_HEIGHT,
+              height: TILE_HEIGHT + ROOT_HEIGHT,
               zIndex: y + x + 1,
             }}
           >
             <div 
               className="iso-tile-wall-top"
-              style={{ 
-                background: wallTopTexture(x, y, 30, 45, 35),
-              }}
+              style={{ background: rootTopTexture(x, y) }}
             />
             <div 
               className="iso-tile-wall-left"
               style={{ 
-                height: NEST_WALL_HEIGHT,
-                background: wallSideTexture(x, y, 30, 40, 25, 'left'),
+                height: ROOT_HEIGHT,
+                background: rootSideTexture(x, y, 'left'),
               }}
             />
             <div 
               className="iso-tile-wall-right"
               style={{ 
-                height: NEST_WALL_HEIGHT,
-                background: wallSideTexture(x, y, 25, 35, 22, 'right'),
+                height: ROOT_HEIGHT,
+                background: rootSideTexture(x, y, 'right'),
               }}
             />
           </div>
