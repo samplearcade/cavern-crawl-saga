@@ -145,10 +145,74 @@ const nestTexture = (x: number, y: number) => {
   
   return [
     `linear-gradient(${weaveAngle}deg, hsl(${dark}) 0%, hsl(${base}) 40%, hsl(${light}) 70%, hsl(${base}) 100%)`,
-    // Woven pattern
     `repeating-linear-gradient(${weaveAngle + 90}deg, 
       transparent 0px, transparent 3px, 
       hsl(${dark} / 0.2) 3px, hsl(${dark} / 0.2) 4px
+    )`,
+  ].join(', ');
+};
+
+// Tree bark texture - warm browns with vertical grain and knot patterns
+const barkTopTexture = (x: number, y: number) => {
+  const base = varyHSL(22, 35, 22, x, y, 5, 8, 4);
+  const light = varyHSL(28, 40, 28, x, y, 4, 6, 3);
+  const dark = varyHSL(18, 30, 15, x, y, 3, 5, 3);
+  
+  return [
+    `linear-gradient(135deg, hsl(${dark}) 0%, hsl(${base}) 50%, hsl(${light}) 100%)`,
+    // Bark ring pattern
+    `radial-gradient(ellipse at ${30 + tileHash(x, y, 30) * 40}% ${30 + tileHash(x, y, 31) * 40}%, 
+      hsl(${dark} / 0.3) 0%, transparent 50%
+    )`,
+  ].join(', ');
+};
+
+const barkSideTexture = (x: number, y: number, direction: 'left' | 'right') => {
+  const base = varyHSL(20, 32, 18, x, y, 4, 6, 3);
+  const dark = varyHSL(16, 28, 12, x, y, 3, 4, 2);
+  const groove = varyHSL(14, 25, 8, x, y, 2, 3, 2);
+  
+  // Vertical bark furrows
+  const furrow1 = 20 + tileHash(x, y, direction === 'left' ? 32 : 33) * 25;
+  const furrow2 = 55 + tileHash(x, y, direction === 'left' ? 34 : 35) * 25;
+  
+  return [
+    `linear-gradient(180deg, hsl(${base}) 0%, hsl(${dark}) 100%)`,
+    `linear-gradient(90deg, 
+      transparent ${furrow1 - 4}%, 
+      hsl(${groove} / 0.4) ${furrow1 - 1}%, 
+      hsl(${groove} / 0.6) ${furrow1}%, 
+      hsl(${groove} / 0.4) ${furrow1 + 1}%, 
+      transparent ${furrow1 + 4}%,
+      transparent ${furrow2 - 4}%, 
+      hsl(${groove} / 0.3) ${furrow2 - 1}%, 
+      hsl(${groove} / 0.5) ${furrow2}%, 
+      hsl(${groove} / 0.3) ${furrow2 + 1}%, 
+      transparent ${furrow2 + 4}%
+    )`,
+  ].join(', ');
+};
+
+// Root texture - gnarled brown with wood grain
+const rootTopTexture = (x: number, y: number) => {
+  const base = varyHSL(25, 38, 25, x, y, 5, 7, 4);
+  const light = varyHSL(30, 42, 32, x, y, 4, 5, 3);
+  const angle = 90 + tileHash(x, y, 40) * 40;
+  
+  return `linear-gradient(${angle}deg, hsl(${base}) 0%, hsl(${light}) 50%, hsl(${base}) 100%)`;
+};
+
+const rootSideTexture = (x: number, y: number, direction: 'left' | 'right') => {
+  const base = varyHSL(22, 35, 20, x, y, 3, 5, 3);
+  const dark = varyHSL(18, 30, 14, x, y, 2, 4, 2);
+  const grain = 35 + tileHash(x, y, direction === 'left' ? 42 : 43) * 30;
+  
+  return [
+    `linear-gradient(180deg, hsl(${base}) 0%, hsl(${dark}) 100%)`,
+    `linear-gradient(90deg, 
+      transparent ${grain - 3}%, 
+      hsl(${dark} / 0.3) ${grain}%, 
+      transparent ${grain + 3}%
     )`,
   ].join(', ');
 };
