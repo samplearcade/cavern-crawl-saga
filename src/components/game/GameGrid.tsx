@@ -344,8 +344,10 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         } else if (cell.type === 'nest' && depth === 0) {
           tileBackground = nestTexture(x, y);
         } else if (cell.type === 'cave_entrance' && depth === 0) {
-          tileBackground = 'radial-gradient(ellipse, hsl(0 0% 3%) 30%, hsl(220 20% 12%) 80%, hsl(220 15% 18%) 100%)';
-          extraStyle = { boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9)' };
+          tileBackground = 'radial-gradient(ellipse, hsl(0 0% 2%) 20%, hsl(20 30% 8%) 60%, hsl(25 35% 15%) 100%)';
+          extraStyle = { 
+            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.95), 0 0 8px rgba(180, 120, 40, 0.3)',
+          };
           tileSymbol = '🕳️';
         } else {
           // Cave floor - textured stone
