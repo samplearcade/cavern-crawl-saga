@@ -145,10 +145,74 @@ const nestTexture = (x: number, y: number) => {
   
   return [
     `linear-gradient(${weaveAngle}deg, hsl(${dark}) 0%, hsl(${base}) 40%, hsl(${light}) 70%, hsl(${base}) 100%)`,
-    // Woven pattern
     `repeating-linear-gradient(${weaveAngle + 90}deg, 
       transparent 0px, transparent 3px, 
       hsl(${dark} / 0.2) 3px, hsl(${dark} / 0.2) 4px
+    )`,
+  ].join(', ');
+};
+
+// Tree bark texture - warm browns with vertical grain and knot patterns
+const barkTopTexture = (x: number, y: number) => {
+  const base = varyHSL(22, 35, 22, x, y, 5, 8, 4);
+  const light = varyHSL(28, 40, 28, x, y, 4, 6, 3);
+  const dark = varyHSL(18, 30, 15, x, y, 3, 5, 3);
+  
+  return [
+    `linear-gradient(135deg, hsl(${dark}) 0%, hsl(${base}) 50%, hsl(${light}) 100%)`,
+    // Bark ring pattern
+    `radial-gradient(ellipse at ${30 + tileHash(x, y, 30) * 40}% ${30 + tileHash(x, y, 31) * 40}%, 
+      hsl(${dark} / 0.3) 0%, transparent 50%
+    )`,
+  ].join(', ');
+};
+
+const barkSideTexture = (x: number, y: number, direction: 'left' | 'right') => {
+  const base = varyHSL(20, 32, 18, x, y, 4, 6, 3);
+  const dark = varyHSL(16, 28, 12, x, y, 3, 4, 2);
+  const groove = varyHSL(14, 25, 8, x, y, 2, 3, 2);
+  
+  // Vertical bark furrows
+  const furrow1 = 20 + tileHash(x, y, direction === 'left' ? 32 : 33) * 25;
+  const furrow2 = 55 + tileHash(x, y, direction === 'left' ? 34 : 35) * 25;
+  
+  return [
+    `linear-gradient(180deg, hsl(${base}) 0%, hsl(${dark}) 100%)`,
+    `linear-gradient(90deg, 
+      transparent ${furrow1 - 4}%, 
+      hsl(${groove} / 0.4) ${furrow1 - 1}%, 
+      hsl(${groove} / 0.6) ${furrow1}%, 
+      hsl(${groove} / 0.4) ${furrow1 + 1}%, 
+      transparent ${furrow1 + 4}%,
+      transparent ${furrow2 - 4}%, 
+      hsl(${groove} / 0.3) ${furrow2 - 1}%, 
+      hsl(${groove} / 0.5) ${furrow2}%, 
+      hsl(${groove} / 0.3) ${furrow2 + 1}%, 
+      transparent ${furrow2 + 4}%
+    )`,
+  ].join(', ');
+};
+
+// Root texture - gnarled brown with wood grain
+const rootTopTexture = (x: number, y: number) => {
+  const base = varyHSL(25, 38, 25, x, y, 5, 7, 4);
+  const light = varyHSL(30, 42, 32, x, y, 4, 5, 3);
+  const angle = 90 + tileHash(x, y, 40) * 40;
+  
+  return `linear-gradient(${angle}deg, hsl(${base}) 0%, hsl(${light}) 50%, hsl(${base}) 100%)`;
+};
+
+const rootSideTexture = (x: number, y: number, direction: 'left' | 'right') => {
+  const base = varyHSL(22, 35, 20, x, y, 3, 5, 3);
+  const dark = varyHSL(18, 30, 14, x, y, 2, 4, 2);
+  const grain = 35 + tileHash(x, y, direction === 'left' ? 42 : 43) * 30;
+  
+  return [
+    `linear-gradient(180deg, hsl(${base}) 0%, hsl(${dark}) 100%)`,
+    `linear-gradient(90deg, 
+      transparent ${grain - 3}%, 
+      hsl(${dark} / 0.3) ${grain}%, 
+      transparent ${grain + 3}%
     )`,
   ].join(', ');
 };
@@ -280,8 +344,10 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         } else if (cell.type === 'nest' && depth === 0) {
           tileBackground = nestTexture(x, y);
         } else if (cell.type === 'cave_entrance' && depth === 0) {
-          tileBackground = 'radial-gradient(ellipse, hsl(0 0% 3%) 30%, hsl(220 20% 12%) 80%, hsl(220 15% 18%) 100%)';
-          extraStyle = { boxShadow: 'inset 0 0 10px rgba(0,0,0,0.9)' };
+          tileBackground = 'radial-gradient(ellipse, hsl(0 0% 2%) 20%, hsl(20 30% 8%) 60%, hsl(25 35% 15%) 100%)';
+          extraStyle = { 
+            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.95), 0 0 8px rgba(180, 120, 40, 0.3)',
+          };
           tileSymbol = '🕳️';
         } else {
           // Cave floor - textured stone
@@ -332,9 +398,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         );
       }
 
-      // --- CAVE WALL (surface level) ---
+      // --- TREE TRUNK (cave_wall at surface) ---
       if (cell.type === 'cave_wall' && depth === 0) {
-        const CAVE_WALL_HEIGHT = 32;
+        const BARK_HEIGHT = 28;
         
         tiles.push(
           <div
@@ -342,30 +408,28 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             className="absolute"
             style={{
               left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - CAVE_WALL_HEIGHT,
+              top: offsetY + screenY - BARK_HEIGHT,
               width: TILE_WIDTH,
-              height: TILE_HEIGHT + CAVE_WALL_HEIGHT,
+              height: TILE_HEIGHT + BARK_HEIGHT,
               zIndex: y + x + 1,
             }}
           >
             <div 
               className="iso-tile-wall-top"
-              style={{ 
-                background: wallTopTexture(x, y, cp.caveWallH ?? 220, cp.caveWallS ?? 15, cp.caveWallL ?? 25),
-              }}
+              style={{ background: barkTopTexture(x, y) }}
             />
             <div 
               className="iso-tile-wall-left"
               style={{ 
-                height: CAVE_WALL_HEIGHT,
-                background: wallSideTexture(x, y, cp.caveWallSideH ?? 220, cp.caveWallSideS ?? 15, cp.caveWallSideL ?? 15, 'left'),
+                height: BARK_HEIGHT,
+                background: barkSideTexture(x, y, 'left'),
               }}
             />
             <div 
               className="iso-tile-wall-right"
               style={{ 
-                height: CAVE_WALL_HEIGHT,
-                background: wallSideTexture(x, y, cp.caveWallSideH ?? 220, cp.caveWallSideS ?? 15, cp.caveWallSideL ?? 15, 'right'),
+                height: BARK_HEIGHT,
+                background: barkSideTexture(x, y, 'right'),
               }}
             />
           </div>
@@ -409,9 +473,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         );
       }
 
-      // --- NEST WALLS ---
+      // --- ROOTS / NEST WALLS ---
       if (cell.type === 'nest_wall' && depth === 0) {
-        const NEST_WALL_HEIGHT = 14;
+        const ROOT_HEIGHT = 12;
         
         tiles.push(
           <div
@@ -419,30 +483,28 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             className="absolute"
             style={{
               left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - NEST_WALL_HEIGHT,
+              top: offsetY + screenY - ROOT_HEIGHT,
               width: TILE_WIDTH,
-              height: TILE_HEIGHT + NEST_WALL_HEIGHT,
+              height: TILE_HEIGHT + ROOT_HEIGHT,
               zIndex: y + x + 1,
             }}
           >
             <div 
               className="iso-tile-wall-top"
-              style={{ 
-                background: wallTopTexture(x, y, 30, 45, 35),
-              }}
+              style={{ background: rootTopTexture(x, y) }}
             />
             <div 
               className="iso-tile-wall-left"
               style={{ 
-                height: NEST_WALL_HEIGHT,
-                background: wallSideTexture(x, y, 30, 40, 25, 'left'),
+                height: ROOT_HEIGHT,
+                background: rootSideTexture(x, y, 'left'),
               }}
             />
             <div 
               className="iso-tile-wall-right"
               style={{ 
-                height: NEST_WALL_HEIGHT,
-                background: wallSideTexture(x, y, 25, 35, 22, 'right'),
+                height: ROOT_HEIGHT,
+                background: rootSideTexture(x, y, 'right'),
               }}
             />
           </div>

@@ -375,7 +375,7 @@ const getCaveStyle = (depth: number): CaveStyle => {
   }
 };
 
-// Generate surface level (depth 0) with nest, grass, and cave wall entrance
+// Generate surface level (depth 0) - forest clearing with massive tree trunk
 export const generateSurface = (): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
@@ -385,58 +385,105 @@ export const generateSurface = (): Cell[][] => {
     }))
   );
 
-  // Create a larger, more natural bird's nest shape (roughly circular, 7x7 with bowl effect)
-  // Nest center at 20,20
-  const nestCenterX = 20;
-  const nestCenterY = 20;
+  // === MASSIVE TREE TRUNK ===
+  // Irregular elliptical trunk centered at (20, 9)
+  const trunkCX = 20;
+  const trunkCY = 9;
+  const trunkRX = 6;  // radius X
+  const trunkRY = 5;  // radius Y
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const dx = (x - trunkCX) / trunkRX;
+      const dy = (y - trunkCY) / trunkRY;
+      // Add slight irregularity using simple noise
+      const noise = Math.sin(x * 1.7 + y * 0.3) * 0.12 + Math.cos(y * 2.1 - x * 0.5) * 0.08;
+      const dist = Math.sqrt(dx * dx + dy * dy) + noise;
+
+      if (dist <= 1.0) {
+        grid[y][x].type = 'cave_wall'; // bark
+      }
+    }
+  }
+
+  // === BUTTRESS ROOTS ===
+  // Large roots extending from the trunk base outward
+  const roots = [
+    { startX: 16, angle: -0.6, length: 8, width: 1.8 },  // left root
+    { startX: 18, angle: -0.25, length: 9, width: 1.5 },  // inner-left root
+    { startX: 22, angle: 0.25, length: 9, width: 1.5 },   // inner-right root
+    { startX: 24, angle: 0.6, length: 8, width: 1.8 },    // right root
+    { startX: 20, angle: 0.0, length: 6, width: 1.2 },    // center root (thinner, stops earlier for entrance)
+  ];
+
+  for (const root of roots) {
+    for (let step = 0; step < root.length; step++) {
+      const t = step / root.length;
+      const rx = root.startX + Math.sin(root.angle) * step * 1.2;
+      const ry = trunkCY + trunkRY + step;
+      // Root gets thinner as it extends
+      const currentWidth = root.width * (1 - t * 0.5);
+
+      for (let ox = -Math.ceil(currentWidth); ox <= Math.ceil(currentWidth); ox++) {
+        const xx = Math.round(rx + ox);
+        const yy = Math.round(ry);
+        if (xx >= 0 && xx < GRID_SIZE && yy >= 0 && yy < GRID_SIZE) {
+          if (Math.abs(ox) <= currentWidth && grid[yy][xx].type === 'grass') {
+            grid[yy][xx].type = 'nest_wall'; // roots use nest_wall type (brown walls)
+          }
+        }
+      }
+    }
+  }
+
+  // === CAVE ENTRANCE (knot hole) ===
+  // Clear a path through the center root for the entrance
+  const entranceY = trunkCY + trunkRY; // bottom edge of trunk
+  grid[entranceY][trunkCX].type = 'cave_entrance';
+  // Clear tiles around entrance so player can approach
+  grid[entranceY + 1][trunkCX].type = 'grass';
+  grid[entranceY + 1][trunkCX - 1].type = 'grass';
+  grid[entranceY + 1][trunkCX + 1].type = 'grass';
+  grid[entranceY + 2][trunkCX].type = 'grass';
+  grid[entranceY + 2][trunkCX - 1].type = 'grass';
+  grid[entranceY + 2][trunkCX + 1].type = 'grass';
+
+  // === SQUIRREL NEST (DREY) ===
+  // A cozy leaf-and-twig nest nestled among the roots
+  const nestCX = 20;
+  const nestCY = 22;
   const nestRadius = 3;
-  
-  // Create nest floor (inner area)
-  for (let y = nestCenterY - nestRadius; y <= nestCenterY + nestRadius; y++) {
-    for (let x = nestCenterX - nestRadius; x <= nestCenterX + nestRadius; x++) {
-      // Create circular shape
-      const dx = x - nestCenterX;
-      const dy = y - nestCenterY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      
-      if (distance <= nestRadius) {
+
+  // Nest floor
+  for (let y = nestCY - nestRadius; y <= nestCY + nestRadius; y++) {
+    for (let x = nestCX - nestRadius; x <= nestCX + nestRadius; x++) {
+      if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
+      const dx = x - nestCX;
+      const dy = y - nestCY;
+      if (Math.sqrt(dx * dx + dy * dy) <= nestRadius) {
         grid[y][x].type = 'nest';
       }
     }
   }
-  
-  // Create nest walls (raised edges around the nest) - but leave opening at the bottom
-  for (let y = nestCenterY - nestRadius - 1; y <= nestCenterY + nestRadius + 1; y++) {
-    for (let x = nestCenterX - nestRadius - 1; x <= nestCenterX + nestRadius + 1; x++) {
+
+  // Nest rim walls - but leave opening toward the tree (north)
+  for (let y = nestCY - nestRadius - 1; y <= nestCY + nestRadius + 1; y++) {
+    for (let x = nestCX - nestRadius - 1; x <= nestCX + nestRadius + 1; x++) {
       if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
-      
-      const dx = x - nestCenterX;
-      const dy = y - nestCenterY;
+      const dx = x - nestCX;
+      const dy = y - nestCY;
       const distance = Math.sqrt(dx * dx + dy * dy);
-      
-      // Wall is at the edge (between radius and radius+1.2)
+
       if (distance > nestRadius && distance <= nestRadius + 1.2) {
-        // Leave an opening at the bottom-right (positive x, positive y direction)
-        // This creates a natural entrance for the squirrel to climb out
+        // Leave opening at the top (toward tree)
         const angle = Math.atan2(dy, dx);
-        const isOpening = angle > 0.3 && angle < 1.2; // Opening roughly at bottom-right
-        
+        const isOpening = angle < -1.0 && angle > -2.1; // north-facing opening
         if (!isOpening) {
           grid[y][x].type = 'nest_wall';
         }
       }
     }
   }
-
-  // Create cave wall at the top of the screen
-  for (let y = 0; y <= 6; y++) {
-    for (let x = 0; x < GRID_SIZE; x++) {
-      grid[y][x].type = 'cave_wall';
-    }
-  }
-
-  // Cave entrance (hole in the wall) - walkable cell
-  grid[6][20].type = 'cave_entrance';
 
   return grid;
 };
