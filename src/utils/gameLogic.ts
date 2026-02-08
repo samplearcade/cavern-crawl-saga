@@ -1045,8 +1045,8 @@ export const canMoveTo = (position: Position, grid: Cell[][]): boolean => {
     return false;
   }
   const cellType = grid[position.y][position.x].type;
-  // Can move to floor, stairs, grass, nest, and cave_entrance (not wall or cave_wall)
-  return cellType !== 'wall' && cellType !== 'cave_wall';
+  // Can move to floor, stairs, grass, nest, foliage, and cave_entrance (not wall, cave_wall, or nest_wall)
+  return cellType !== 'wall' && cellType !== 'cave_wall' && cellType !== 'nest_wall';
 };
 
 export const getMonsterAt = (position: Position, monsters: Monster[]): Monster | undefined => {
