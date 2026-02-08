@@ -340,7 +340,7 @@ const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
         dir.x >= 0 && dir.x < GRID_SIZE &&
         dir.y >= 0 && dir.y < GRID_SIZE &&
         !visited[dir.y][dir.x] &&
-        (grid[dir.y][dir.x].type === 'floor' || grid[dir.y][dir.x].type === 'grass' || grid[dir.y][dir.x].type === 'nest' || grid[dir.y][dir.x].type === 'cave_entrance')
+        (grid[dir.y][dir.x].type === 'floor' || grid[dir.y][dir.x].type === 'grass' || grid[dir.y][dir.x].type === 'nest' || grid[dir.y][dir.x].type === 'cave_entrance' || grid[dir.y][dir.x].type === 'foliage')
       ) {
         visited[dir.y][dir.x] = true;
         queue.push(dir);
