@@ -431,9 +431,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         }
       }
 
-      // --- TREE TRUNK (cave_wall at surface) ---
+      // --- TREE TRUNK (cave_wall at surface) - tall standing trees ---
       if (cell.type === 'cave_wall' && depth === 0) {
-        const BARK_HEIGHT = 28;
+        const TRUNK_HEIGHT = 50;
         
         tiles.push(
           <div
@@ -441,27 +441,32 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             className="absolute"
             style={{
               left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - BARK_HEIGHT,
+              top: offsetY + screenY - TRUNK_HEIGHT,
               width: TILE_WIDTH,
-              height: TILE_HEIGHT + BARK_HEIGHT,
-              zIndex: y + x + 1,
+              height: TILE_HEIGHT + TRUNK_HEIGHT,
+              zIndex: y + x + 2,
             }}
           >
+            {/* Top of trunk */}
             <div 
               className="iso-tile-wall-top"
               style={{ background: barkTopTexture(x, y) }}
             />
+            {/* Left face - tall trunk */}
             <div 
               className="iso-tile-wall-left"
               style={{ 
-                height: BARK_HEIGHT,
+                top: `${TILE_HEIGHT / 2}px`,
+                height: TRUNK_HEIGHT,
                 background: barkSideTexture(x, y, 'left'),
               }}
             />
+            {/* Right face - tall trunk */}
             <div 
               className="iso-tile-wall-right"
               style={{ 
-                height: BARK_HEIGHT,
+                top: `${TILE_HEIGHT / 2}px`,
+                height: TRUNK_HEIGHT,
                 background: barkSideTexture(x, y, 'right'),
               }}
             />
