@@ -329,7 +329,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
       }
 
       // --- FLOOR TILES ---
-      if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'cave_entrance') {
+      if (cell.type === 'floor' || cell.type === 'stairs' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'cave_entrance' || cell.type === 'foliage') {
         let tileBackground: string;
         let overlayBackground: string | null = null;
         let tileSymbol: string | null = null;
@@ -338,7 +338,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         if (cell.type === 'stairs') {
           tileBackground = `linear-gradient(135deg, hsl(38 85% 40%) 0%, hsl(42 90% 50%) 50%, hsl(38 85% 35%) 100%)`;
           tileSymbol = '▼';
-        } else if (cell.type === 'grass' && depth === 0) {
+        } else if ((cell.type === 'grass' || cell.type === 'foliage') && depth === 0) {
           tileBackground = grassTexture(x, y);
           overlayBackground = grassOverlay(x, y);
         } else if (cell.type === 'nest' && depth === 0) {
@@ -396,6 +396,39 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             )}
           </div>
         );
+
+        // --- FOLIAGE CANOPY (rendered above ground for foliage tiles) ---
+        if (cell.type === 'foliage' && depth === 0) {
+          const CANOPY_ELEVATION = 40;
+          const canopySize = 56 + (tileHash(x, y, 50) * 20);
+          const canopyH = canopySize * 0.55;
+          const hue = 115 + (tileHash(x, y, 51) - 0.5) * 20;
+          const sat = 40 + tileHash(x, y, 52) * 20;
+          const light = 25 + tileHash(x, y, 53) * 15;
+          const light2 = light + 8 + tileHash(x, y, 54) * 8;
+          
+          tiles.push(
+            <div
+              key={`canopy-${x}-${y}`}
+              className="absolute pointer-events-none"
+              style={{
+                left: offsetX + screenX - canopySize / 2,
+                top: offsetY + screenY - CANOPY_ELEVATION - canopyH / 2,
+                width: canopySize,
+                height: canopyH,
+                zIndex: y + x + 100, // Above everything
+                borderRadius: '50%',
+                background: `radial-gradient(ellipse at 40% 35%, 
+                  hsl(${hue} ${sat + 10}% ${light2}%) 0%, 
+                  hsl(${hue} ${sat}% ${light}%) 50%, 
+                  hsl(${hue + 5} ${sat - 5}% ${light - 8}%) 100%
+                )`,
+                opacity: 0.88 + tileHash(x, y, 55) * 0.12,
+                filter: `drop-shadow(0 4px 6px rgba(0,0,0,0.3))`,
+              }}
+            />
+          );
+        }
       }
 
       // --- TREE TRUNK (cave_wall at surface) ---
