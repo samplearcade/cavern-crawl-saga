@@ -375,7 +375,7 @@ const getCaveStyle = (depth: number): CaveStyle => {
   }
 };
 
-// Generate surface level (depth 0) - forest clearing with massive tree trunk
+// Generate surface level (depth 0) - forest filled with standing trees
 export const generateSurface = (): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
@@ -385,73 +385,107 @@ export const generateSurface = (): Cell[][] => {
     }))
   );
 
-  // === MASSIVE TREE TRUNK ===
-  // Irregular elliptical trunk centered at (20, 9)
-  const trunkCX = 20;
-  const trunkCY = 9;
-  const trunkRX = 6;  // radius X
-  const trunkRY = 5;  // radius Y
+  // Simple seeded random for deterministic tree placement
+  let seed = 42;
+  const seededRandom = () => {
+    seed = (seed * 16807 + 0) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
 
-  for (let y = 0; y < GRID_SIZE; y++) {
-    for (let x = 0; x < GRID_SIZE; x++) {
-      const dx = (x - trunkCX) / trunkRX;
-      const dy = (y - trunkCY) / trunkRY;
-      // Add slight irregularity using simple noise
-      const noise = Math.sin(x * 1.7 + y * 0.3) * 0.12 + Math.cos(y * 2.1 - x * 0.5) * 0.08;
-      const dist = Math.sqrt(dx * dx + dy * dy) + noise;
+  // === TREE DEFINITIONS ===
+  interface TreeDef {
+    x: number;
+    y: number;
+    trunkRadius: number;
+    foliageRadius: number;
+    isEntrance: boolean;
+  }
 
-      if (dist <= 1.0) {
-        grid[y][x].type = 'cave_wall'; // bark
-      }
+  const trees: TreeDef[] = [];
+
+  // Entrance tree - large, center-north
+  trees.push({ x: 20, y: 12, trunkRadius: 2, foliageRadius: 5, isEntrance: true });
+
+  // Scatter forest trees across the map
+  const attempts = 120;
+  for (let i = 0; i < attempts; i++) {
+    if (trees.length >= 22) break;
+
+    const tx = 3 + Math.floor(seededRandom() * (GRID_SIZE - 6));
+    const ty = 3 + Math.floor(seededRandom() * (GRID_SIZE - 6));
+
+    // Check minimum distance from other trees
+    const tooClose = trees.some(t => {
+      const dist = Math.sqrt((tx - t.x) ** 2 + (ty - t.y) ** 2);
+      const minDist = t.isEntrance ? 10 : 6;
+      return dist < minDist;
+    });
+
+    // Don't place in the nest area (player spawn)
+    const nestCX = 20, nestCY = 28;
+    const inNest = Math.sqrt((tx - nestCX) ** 2 + (ty - nestCY) ** 2) < 7;
+
+    // Don't place too close to entrance path
+    const onPath = Math.abs(tx - 20) <= 2 && ty > 14 && ty < 26;
+
+    if (!tooClose && !inNest && !onPath) {
+      const roll = seededRandom();
+      const trunkR = roll < 0.5 ? 1 : 1;
+      const foliageR = roll < 0.3 ? 3 : roll < 0.7 ? 3 : 4;
+      trees.push({ x: tx, y: ty, trunkRadius: trunkR, foliageRadius: foliageR, isEntrance: false });
     }
   }
 
-  // === BUTTRESS ROOTS ===
-  // Large roots extending from the trunk base outward
-  const roots = [
-    { startX: 16, angle: -0.6, length: 8, width: 1.8 },  // left root
-    { startX: 18, angle: -0.25, length: 9, width: 1.5 },  // inner-left root
-    { startX: 22, angle: 0.25, length: 9, width: 1.5 },   // inner-right root
-    { startX: 24, angle: 0.6, length: 8, width: 1.8 },    // right root
-    { startX: 20, angle: 0.0, length: 6, width: 1.2 },    // center root (thinner, stops earlier for entrance)
-  ];
+  // Place each tree on the grid
+  for (const tree of trees) {
+    // Place trunk tiles (circular)
+    for (let dy = -tree.trunkRadius; dy <= tree.trunkRadius; dy++) {
+      for (let dx = -tree.trunkRadius; dx <= tree.trunkRadius; dx++) {
+        const xx = tree.x + dx;
+        const yy = tree.y + dy;
+        if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist <= tree.trunkRadius) {
+          grid[yy][xx].type = 'cave_wall'; // trunk
+        }
+      }
+    }
 
-  for (const root of roots) {
-    for (let step = 0; step < root.length; step++) {
-      const t = step / root.length;
-      const rx = root.startX + Math.sin(root.angle) * step * 1.2;
-      const ry = trunkCY + trunkRY + step;
-      // Root gets thinner as it extends
-      const currentWidth = root.width * (1 - t * 0.5);
+    // Place foliage tiles around trunk
+    for (let dy = -tree.foliageRadius; dy <= tree.foliageRadius; dy++) {
+      for (let dx = -tree.foliageRadius; dx <= tree.foliageRadius; dx++) {
+        const xx = tree.x + dx;
+        const yy = tree.y + dy;
+        if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        // Irregular canopy edge
+        const noise = Math.sin(xx * 2.1 + yy * 1.3) * 0.4 + Math.cos(yy * 1.7 - xx * 0.9) * 0.3;
+        if (dist + noise <= tree.foliageRadius && grid[yy][xx].type === 'grass') {
+          grid[yy][xx].type = 'foliage';
+        }
+      }
+    }
 
-      for (let ox = -Math.ceil(currentWidth); ox <= Math.ceil(currentWidth); ox++) {
-        const xx = Math.round(rx + ox);
-        const yy = Math.round(ry);
-        if (xx >= 0 && xx < GRID_SIZE && yy >= 0 && yy < GRID_SIZE) {
-          if (Math.abs(ox) <= currentWidth && grid[yy][xx].type === 'grass') {
-            grid[yy][xx].type = 'nest_wall'; // roots use nest_wall type (brown walls)
+    // Entrance tree: place cave_entrance at the base
+    if (tree.isEntrance) {
+      const entranceY = tree.y + tree.trunkRadius + 1;
+      grid[entranceY][tree.x].type = 'cave_entrance';
+      // Clear walkable path south of entrance
+      for (let clearY = entranceY + 1; clearY <= entranceY + 3; clearY++) {
+        for (let clearX = tree.x - 1; clearX <= tree.x + 1; clearX++) {
+          if (clearX >= 0 && clearX < GRID_SIZE && clearY >= 0 && clearY < GRID_SIZE) {
+            if (grid[clearY][clearX].type === 'foliage' || grid[clearY][clearX].type === 'cave_wall') {
+              grid[clearY][clearX].type = 'grass';
+            }
           }
         }
       }
     }
   }
 
-  // === CAVE ENTRANCE (knot hole) ===
-  // Clear a path through the center root for the entrance
-  const entranceY = trunkCY + trunkRY; // bottom edge of trunk
-  grid[entranceY][trunkCX].type = 'cave_entrance';
-  // Clear tiles around entrance so player can approach
-  grid[entranceY + 1][trunkCX].type = 'grass';
-  grid[entranceY + 1][trunkCX - 1].type = 'grass';
-  grid[entranceY + 1][trunkCX + 1].type = 'grass';
-  grid[entranceY + 2][trunkCX].type = 'grass';
-  grid[entranceY + 2][trunkCX - 1].type = 'grass';
-  grid[entranceY + 2][trunkCX + 1].type = 'grass';
-
   // === SQUIRREL NEST (DREY) ===
-  // A cozy leaf-and-twig nest nestled among the roots
   const nestCX = 20;
-  const nestCY = 22;
+  const nestCY = 28;
   const nestRadius = 3;
 
   // Nest floor
@@ -466,7 +500,7 @@ export const generateSurface = (): Cell[][] => {
     }
   }
 
-  // Nest rim walls - but leave opening toward the tree (north)
+  // Nest rim walls - leave opening toward the tree (north)
   for (let y = nestCY - nestRadius - 1; y <= nestCY + nestRadius + 1; y++) {
     for (let x = nestCX - nestRadius - 1; x <= nestCX + nestRadius + 1; x++) {
       if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
@@ -475,11 +509,22 @@ export const generateSurface = (): Cell[][] => {
       const distance = Math.sqrt(dx * dx + dy * dy);
 
       if (distance > nestRadius && distance <= nestRadius + 1.2) {
-        // Leave opening at the top (toward tree)
         const angle = Math.atan2(dy, dx);
-        const isOpening = angle < -1.0 && angle > -2.1; // north-facing opening
+        const isOpening = angle < -1.0 && angle > -2.1;
         if (!isOpening) {
           grid[y][x].type = 'nest_wall';
+        }
+      }
+    }
+  }
+
+  // Clear path from nest to entrance tree
+  for (let y = nestCY - nestRadius - 1; y >= 16; y--) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = nestCX + dx;
+      if (xx >= 0 && xx < GRID_SIZE && y >= 0 && y < GRID_SIZE) {
+        if (grid[y][xx].type === 'foliage') {
+          grid[y][xx].type = 'grass';
         }
       }
     }
