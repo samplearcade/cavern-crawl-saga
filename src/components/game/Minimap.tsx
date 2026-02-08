@@ -53,7 +53,7 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
               
               let fill = 'hsl(240 8% 15%)'; // Unexplored
               
-              if (cell.type === 'floor' || cell.type === 'grass' || cell.type === 'nest') {
+              if (cell.type === 'floor' || cell.type === 'grass' || cell.type === 'nest' || cell.type === 'foliage') {
                 fill = cell.visible ? 'hsl(240 6% 35%)' : 'hsl(240 6% 22%)';
               } else if (cell.type === 'wall' || cell.type === 'nest_wall' || cell.type === 'cave_wall') {
                 fill = cell.visible ? 'hsl(240 8% 45%)' : 'hsl(240 8% 30%)';
