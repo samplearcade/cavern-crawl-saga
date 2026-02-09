@@ -702,7 +702,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
               top: offsetY + screenY - ROOT_HEIGHT,
               width: TILE_WIDTH,
               height: TILE_HEIGHT + ROOT_HEIGHT,
-              zIndex: y + x + 1,
+              zIndex: renderY + renderX + 1,
             }}
           >
             <div 
