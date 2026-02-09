@@ -729,7 +729,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
 
       // --- ENTITIES ---
       if (content) {
-        const entityZ = y + x + 10;
+        const entityZ = renderY + renderX + 10;
         
         if (content.type === 'player') {
           tiles.push(
