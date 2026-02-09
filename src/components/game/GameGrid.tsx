@@ -622,7 +622,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
               top: offsetY + screenY - TRUNK_HEIGHT,
               width: TILE_WIDTH,
               height: TILE_HEIGHT + TRUNK_HEIGHT,
-              zIndex: y + x + 2,
+              zIndex: renderY + renderX + 2,
             }}
           >
             {/* Top of trunk */}
