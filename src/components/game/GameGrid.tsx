@@ -594,7 +594,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
                 top: offsetY + screenY - CANOPY_ELEVATION - canopyH / 2,
                 width: canopySize,
                 height: canopyH,
-                zIndex: y + x + 100, // Above everything
+                zIndex: renderY + renderX + 100, // Above everything
                 borderRadius: '50%',
                 background: `radial-gradient(ellipse at 40% 35%, 
                   hsl(${hue} ${sat + 10}% ${light2}%) 0%, 
