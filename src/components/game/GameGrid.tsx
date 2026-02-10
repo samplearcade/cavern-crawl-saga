@@ -225,7 +225,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
   const gridHeight = grid.length;
   
   // Padding tiles to fill black space around grid at surface level
-  const BORDER_PAD = depth === 0 ? 12 : 0;
+  const BORDER_PAD = depth === 0 ? 8 : 0;
   const totalWidth = gridWidth + BORDER_PAD * 2;
   const totalHeight = gridHeight + BORDER_PAD * 2;
   
