@@ -300,29 +300,6 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
     return null;
   };
 
-  // Determine if a border tile should be a tree trunk (deterministic scatter)
-  const isBorderTree = (bx: number, by: number): boolean => {
-    const h = tileHash(bx, by, 99);
-    // ~12% of border tiles are tree trunks, clustered in groups
-    const cluster = Math.sin(bx * 0.7 + by * 0.5) * 0.5 + Math.cos(by * 0.9 - bx * 0.3) * 0.5;
-    return h < 0.12 + Math.max(0, cluster) * 0.08;
-  };
-
-  // Determine if a border tile is foliage (near a tree trunk)
-  const isBorderFoliage = (bx: number, by: number): boolean => {
-    // Check nearby tiles for tree trunks
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
-        if (isBorderTree(bx + dx, by + dy)) {
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          const noise = Math.sin(bx * 2.1 + by * 1.3) * 0.4 + Math.cos(by * 1.7 - bx * 0.9) * 0.3;
-          if (dist + noise <= 3) return true;
-        }
-      }
-    }
-    return false;
-  };
-
   // Render tiles in correct order (back to front for proper layering)
   const tiles: JSX.Element[] = [];
   
@@ -341,15 +318,11 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
       const renderY = y + BORDER_PAD;
       const { screenX, screenY } = toIsometric(renderX, renderY);
       
-      // --- BORDER TILES (outside grid) ---
+      // --- BORDER TILES (outside grid) - dense forest wall ---
       if (!isInGrid && depth === 0) {
-        const borderIsTree = isBorderTree(x, y);
-        const borderIsFoliage = !borderIsTree && isBorderFoliage(x, y);
+        const TRUNK_HEIGHT = 50;
         
-        // Grass floor for all border tiles
-        const bg = borderIsTree ? barkTopTexture(x, y) : (borderIsFoliage ? grassTexture(x, y) : grassTexture(x, y));
-        const overlay = (!borderIsTree) ? grassOverlay(x, y) : null;
-        
+        // Grass floor underneath
         tiles.push(
           <div
             key={`border-${x}-${y}`}
@@ -362,36 +335,32 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
               zIndex: renderY + renderX,
             }}
           >
-            <div className="iso-tile-floor" style={{ background: bg }} />
-            {overlay && (
-              <div className="iso-tile-floor" style={{ background: overlay, pointerEvents: 'none' }} />
-            )}
+            <div className="iso-tile-floor" style={{ background: grassTexture(x, y) }} />
           </div>
         );
         
-        // Tree trunk on border
-        if (borderIsTree) {
-          const TRUNK_HEIGHT = 50;
-          tiles.push(
-            <div
-              key={`border-trunk-${x}-${y}`}
-              className="absolute"
-              style={{
-                left: offsetX + screenX - TILE_WIDTH / 2,
-                top: offsetY + screenY - TRUNK_HEIGHT,
-                width: TILE_WIDTH,
-                height: TILE_HEIGHT + TRUNK_HEIGHT,
-                zIndex: renderY + renderX + 2,
-              }}
-            >
-              <div className="iso-tile-wall-top" style={{ background: barkTopTexture(x, y) }} />
-              <div className="iso-tile-wall-left" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'left') }} />
-              <div className="iso-tile-wall-right" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'right') }} />
-            </div>
-          );
-          
-          // Canopy for border tree
-          const canopySize = 56 + (tileHash(x, y, 50) * 20);
+        // Every border tile is a tree trunk
+        tiles.push(
+          <div
+            key={`border-trunk-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TILE_WIDTH / 2,
+              top: offsetY + screenY - TRUNK_HEIGHT,
+              width: TILE_WIDTH,
+              height: TILE_HEIGHT + TRUNK_HEIGHT,
+              zIndex: renderY + renderX + 2,
+            }}
+          >
+            <div className="iso-tile-wall-top" style={{ background: barkTopTexture(x, y) }} />
+            <div className="iso-tile-wall-left" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'left') }} />
+            <div className="iso-tile-wall-right" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'right') }} />
+          </div>
+        );
+        
+        // Canopy on every other tile for density without overdoing it
+        if ((x + y) % 2 === 0) {
+          const canopySize = 60 + (tileHash(x, y, 50) * 16);
           const canopyH = canopySize * 0.55;
           const hue = 115 + (tileHash(x, y, 51) - 0.5) * 20;
           const sat = 40 + tileHash(x, y, 52) * 20;
@@ -414,40 +383,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
                   hsl(${hue} ${sat}% ${light}%) 50%, 
                   hsl(${hue + 5} ${sat - 5}% ${light - 8}%) 100%
                 )`,
-                opacity: 0.88 + tileHash(x, y, 55) * 0.12,
-                filter: `drop-shadow(0 4px 6px rgba(0,0,0,0.3))`,
-              }}
-            />
-          );
-        }
-        
-        // Foliage canopy for border (even without trunk, neighboring tree canopy)
-        if (borderIsFoliage) {
-          const canopySize = 46 + (tileHash(x, y, 50) * 16);
-          const canopyH = canopySize * 0.55;
-          const hue = 115 + (tileHash(x, y, 51) - 0.5) * 20;
-          const sat = 40 + tileHash(x, y, 52) * 20;
-          const light = 25 + tileHash(x, y, 53) * 15;
-          const light2 = light + 8 + tileHash(x, y, 54) * 8;
-          
-          tiles.push(
-            <div
-              key={`border-foliage-${x}-${y}`}
-              className="absolute pointer-events-none"
-              style={{
-                left: offsetX + screenX - canopySize / 2,
-                top: offsetY + screenY - 40 - canopyH / 2,
-                width: canopySize,
-                height: canopyH,
-                zIndex: renderY + renderX + 100,
-                borderRadius: '50%',
-                background: `radial-gradient(ellipse at 40% 35%, 
-                  hsl(${hue} ${sat + 10}% ${light2}%) 0%, 
-                  hsl(${hue} ${sat}% ${light}%) 50%, 
-                  hsl(${hue + 5} ${sat - 5}% ${light - 8}%) 100%
-                )`,
-                opacity: 0.85 + tileHash(x, y, 55) * 0.15,
-                filter: `drop-shadow(0 4px 6px rgba(0,0,0,0.3))`,
+                opacity: 0.9,
               }}
             />
           );
