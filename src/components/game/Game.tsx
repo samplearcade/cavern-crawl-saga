@@ -3,6 +3,7 @@ import { GameState, Player, Monster, Direction } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable } from '@/types/equipment';
 import { MetaProgression, RunStats, DEFAULT_META_PROGRESSION } from '@/types/metaProgression';
 import { Companion, RescuableCompanion, MAX_COMPANIONS } from '@/types/companion';
+import { Chest } from '@/types/chest';
 import {
   createInitialPlayer,
   generateCave,
@@ -36,14 +37,22 @@ import {
   getCompanionDodgeChance,
   calculateCompanionBonuses,
 } from '@/utils/companionLogic';
+import {
+  generateChest,
+  getChestAtPosition,
+  createMimicFromChest,
+  generateChestLoot,
+  getChestRarityName,
+} from '@/utils/chestLogic';
+import { CHEST_RARITY_COLORS } from '@/types/chest';
 import { GameGrid } from './GameGrid';
-import { GameControls } from './GameControls';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
 import { StatAllocation } from './StatAllocation';
 import { InventoryPanel } from './InventoryPanel';
 import { CompanionPanel } from './CompanionPanel';
 import { DeathScreen } from './DeathScreen';
+import { Minimap } from './Minimap';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
@@ -62,6 +71,9 @@ export const Game = () => {
   // Companion system state
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [rescuableCompanions, setRescuableCompanions] = useState<RescuableCompanion[]>([]);
+  
+  // Chest system state
+  const [chests, setChests] = useState<Chest[]>([]);
   
   // Run stats tracking
   const runStatsRef = useRef<RunStats>({
@@ -352,6 +364,67 @@ export const Game = () => {
         setRescuableCompanions(prev => prev.filter(c => c.id !== companionHere.id));
       }
 
+      // Check for chest at new position
+      const chestHere = getChestAtPosition(newPos, chests);
+      if (chestHere && !chestHere.opened) {
+        if (chestHere.isMimic) {
+          // It's a mimic! Create monster and add to game state
+          const mimic = createMimicFromChest(chestHere, prev.depth);
+          addMessage(`⚠️ The ${getChestRarityName(chestHere.rarity)} springs to life! It's a ${mimic.name}!`);
+          toast.error(`IT'S A MIMIC!`, {
+            description: `The chest was a ${mimic.name} in disguise!`,
+            duration: 4000,
+          });
+          
+          // Mark chest as opened and add mimic to monsters
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...prev.player, direction: newDirection },
+            monsters: [...prev.monsters, mimic],
+            turn: prev.turn + 1,
+          };
+        } else {
+          // Real treasure chest! Generate loot
+          const loot = generateChestLoot(chestHere, prev.depth);
+          const chestName = getChestRarityName(chestHere.rarity);
+          
+          addMessage(`📦 You open a ${chestName}!`);
+          toast.success(`${chestHere.icon} ${chestName} opened!`, {
+            description: `Found ${loot.length} item${loot.length > 1 ? 's' : ''}!`,
+            duration: 4000,
+          });
+          
+          // Try to add all loot items to inventory
+          let updatedPlayer = prev.player;
+          let itemsAdded = 0;
+          
+          for (const item of loot) {
+            const result = addItemToInventory(updatedPlayer, item);
+            if (result.success) {
+              updatedPlayer = result.player;
+              itemsAdded++;
+              addMessage(`  💎 Found ${item.icon} ${item.name}!`);
+            } else {
+              addMessage(`  ❌ ${item.name} lost - inventory full!`);
+            }
+          }
+          
+          runStatsRef.current.itemsCollected += itemsAdded;
+          
+          // Mark chest as opened
+          setChests(prev => prev.map(c => c.id === chestHere.id ? { ...c, opened: true } : c));
+          
+          return {
+            ...prev,
+            player: { ...updatedPlayer, position: newPos, direction: newDirection },
+            grid: updateVisibility(prev.grid, newPos, prev.depth),
+            turn: prev.turn + 1,
+          };
+        }
+      }
+
       // Normal movement
       const updatedPlayer = { ...prev.player, position: newPos, direction: newDirection };
       const updatedGrid = updateVisibility(prev.grid, newPos, prev.depth);
@@ -399,6 +472,15 @@ export const Game = () => {
           addMessage(`🐾 You sense a small creature nearby...`);
         } else {
           setRescuableCompanions([]);
+        }
+        
+        // Generate chest for this floor (very rare)
+        const newChest = generateChest(newDepth, newLevelGrid, { x: 20, y: 20 });
+        if (newChest) {
+          setChests([newChest]);
+          addMessage(`✨ Something glimmers in the darkness...`);
+        } else {
+          setChests([]);
         }
         
         // Restore some mana when descending
@@ -454,7 +536,7 @@ export const Game = () => {
         turn: prev.turn + 1,
       };
     });
-  }, [gameState.gameOver, addMessage]);
+  }, [gameState.gameOver, addMessage, rescuableCompanions, companions, chests]);
 
   const handleDescend = useCallback(() => {
     const cell = gameState.grid[gameState.player.position.y][gameState.player.position.x];
@@ -776,6 +858,7 @@ export const Game = () => {
     setDeathStats(null);
     setCompanions([]); // Reset companions for new run
     setRescuableCompanions([]);
+    setChests([]); // Reset chests for new run
     toast.success('New adventure begins!', {
       description: `Run #${metaProgression.totalRuns + 1}`,
     });
@@ -892,153 +975,131 @@ export const Game = () => {
   const canDescend = gameState.grid[gameState.player.position.y]?.[gameState.player.position.x]?.type === 'stairs';
 
   return (
-    <div className="min-h-screen bg-background p-2">
-      <div className="max-w-7xl mx-auto">
-        <header className="text-center mb-2">
-          <h1 className="text-2xl font-bold pixel-text text-primary mb-1 glow-torch">
-            CAVE DELVER
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            A Roguelike Adventure into the Depths
-          </p>
-        </header>
-
-        <div className="relative overflow-hidden w-full">
-          {/* Game Grid Container with overflow handling */}
-          <div className="flex justify-center items-center overflow-auto max-h-[60vh] max-w-full">
-            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} />
+    <div className="h-screen w-screen bg-background overflow-hidden">
+        <div className="relative w-full h-full">
+          {/* Game Grid Container - fills entire screen */}
+          <div className="absolute inset-0 flex justify-center items-center overflow-hidden">
+            <GameGrid gameState={gameState} spellEffect={spellEffect} rescuableCompanions={rescuableCompanions} chests={chests} />
           </div>
           
           {/* Depth Display - Top Center */}
-          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-10">
-            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm">
-              <div className="text-center pixel-text text-sm text-secondary">
-                {gameState.depth === 0 ? '🌳 Surface' : `Depth ${gameState.depth}`}
+          <div className="absolute top-1 left-1/2 transform -translate-x-1/2 z-10">
+            <div className="bg-card/80 border border-border rounded-sm px-1.5 py-0.5 backdrop-blur-sm">
+              <div className="text-center pixel-text text-[10px] text-secondary">
+                {gameState.depth === 0 ? '🌳 Surface' : `⛏ Depth ${gameState.depth}`}
               </div>
             </div>
           </div>
 
-          {/* Health Bar - Top Right */}
-          <div className="absolute top-2 right-2 z-10 space-y-1">
-            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
-              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Health</div>
+          {/* HUD - Top Right */}
+          <div className="absolute top-1 right-1 z-10 space-y-0.5">
+            {/* Health */}
+            <div className="bg-card/80 border border-border rounded-sm px-1.5 py-0.5 backdrop-blur-sm w-[110px]">
               <div className="flex items-center gap-1">
-                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
+                <span className="text-[8px] pixel-text text-muted-foreground w-5">HP</span>
+                <div className="flex-1 h-1.5 bg-muted rounded-sm overflow-hidden border border-border">
                   <div 
                     className="h-full bg-health transition-all glow-health"
                     style={{ width: `${(gameState.player.hp / gameState.player.maxHp) * 100}%` }}
                   />
                 </div>
-                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
+                <span className="text-[8px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.hp}/{gameState.player.maxHp}
                 </span>
               </div>
             </div>
 
-            {/* Mana Bar */}
-            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
-              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Mana (Space)</div>
+            {/* Mana */}
+            <div className="bg-card/80 border border-border rounded-sm px-1.5 py-0.5 backdrop-blur-sm w-[110px]">
               <div className="flex items-center gap-1">
-                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
+                <span className="text-[8px] pixel-text text-muted-foreground w-5">MP</span>
+                <div className="flex-1 h-1.5 bg-muted rounded-sm overflow-hidden border border-border">
                   <div 
                     className="h-full bg-blue-500 transition-all"
                     style={{ 
                       width: `${(gameState.player.mana / gameState.player.maxMana) * 100}%`,
-                      boxShadow: '0 0 8px rgba(59, 130, 246, 0.5)'
+                      boxShadow: '0 0 6px rgba(59, 130, 246, 0.5)'
                     }}
                   />
                 </div>
-                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
+                <span className="text-[8px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.mana}/{gameState.player.maxMana}
                 </span>
               </div>
             </div>
 
-            {/* Experience Bar */}
-            <div className="bg-card/90 border border-border rounded-sm px-2 py-1 backdrop-blur-sm min-w-[140px]">
-              <div className="text-[10px] pixel-text text-muted-foreground mb-0.5">Experience</div>
+            {/* Experience */}
+            <div className="bg-card/80 border border-border rounded-sm px-1.5 py-0.5 backdrop-blur-sm w-[110px]">
               <div className="flex items-center gap-1">
-                <div className="flex-1 h-2 bg-muted rounded-sm overflow-hidden border border-border">
+                <span className="text-[8px] pixel-text text-muted-foreground w-5">XP</span>
+                <div className="flex-1 h-1.5 bg-muted rounded-sm overflow-hidden border border-border">
                   <div 
                     className="h-full bg-experience transition-all"
                     style={{ 
                       width: `${(gameState.player.xp / gameState.player.xpToNextLevel) * 100}%`,
-                      boxShadow: '0 0 8px hsl(var(--experience) / 0.3)'
+                      boxShadow: '0 0 6px hsl(var(--experience) / 0.3)'
                     }}
                   />
                 </div>
-                <span className="text-[10px] pixel-text text-foreground whitespace-nowrap">
+                <span className="text-[8px] pixel-text text-foreground whitespace-nowrap">
                   {gameState.player.xp}/{gameState.player.xpToNextLevel}
                 </span>
               </div>
             </div>
 
-            {/* Level Button */}
-            <button
-              onClick={() => gameState.player.statPoints > 0 ? setShowStatAllocation(true) : setStatsOpen(true)}
-              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
-                gameState.player.statPoints > 0 
-                  ? 'border-secondary hover:bg-secondary/10 animate-pulse' 
-                  : 'border-primary hover:bg-primary/10'
-              }`}
-            >
-              <div className="text-xs pixel-text text-primary">
-                Lvl {gameState.player.level}
-              </div>
-              <div className="text-[9px] text-muted-foreground">
-                {gameState.player.statPoints > 0 ? `+${gameState.player.statPoints} pts` : 'Stats'}
-              </div>
-            </button>
+            {/* Level + Inventory + Companions row */}
+            <div className="flex gap-0.5">
+              <button
+                onClick={() => gameState.player.statPoints > 0 ? setShowStatAllocation(true) : setStatsOpen(true)}
+                className={`bg-card/80 border rounded-sm px-1 py-0.5 backdrop-blur-sm transition-colors text-center flex-1 ${
+                  gameState.player.statPoints > 0 
+                    ? 'border-secondary hover:bg-secondary/10 animate-pulse' 
+                    : 'border-border hover:bg-primary/10'
+                }`}
+              >
+                <div className="text-[9px] pixel-text text-primary leading-tight">
+                  Lv{gameState.player.level}
+                </div>
+              </button>
 
-            {/* Inventory Button */}
-            <button
-              onClick={() => setInventoryOpen(true)}
-              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
-                gameState.player.inventory.items.length > 0 
-                  ? 'border-secondary hover:bg-secondary/10' 
-                  : 'border-border hover:bg-muted/50'
-              }`}
-            >
-              <div className="text-xs pixel-text text-foreground">
-                🎒 Inventory
-              </div>
-              <div className="text-[9px] text-muted-foreground">
-                {gameState.player.inventory.items.length}/{gameState.player.inventory.maxSlots}
-              </div>
-            </button>
+              <button
+                onClick={() => setInventoryOpen(true)}
+                className={`bg-card/80 border rounded-sm px-1 py-0.5 backdrop-blur-sm transition-colors text-center flex-1 ${
+                  gameState.player.inventory.items.length > 0 
+                    ? 'border-secondary hover:bg-secondary/10' 
+                    : 'border-border hover:bg-muted/50'
+                }`}
+              >
+                <div className="text-[9px] pixel-text text-foreground leading-tight">
+                  🎒{gameState.player.inventory.items.length}
+                </div>
+              </button>
 
-            {/* Companions Button */}
-            <button
-              onClick={() => setCompanionsOpen(true)}
-              className={`w-full bg-card/90 border rounded-sm px-2 py-1 backdrop-blur-sm transition-colors ${
-                companions.length > 0 
-                  ? 'border-primary hover:bg-primary/10' 
-                  : 'border-border hover:bg-muted/50'
-              }`}
-            >
-              <div className="text-xs pixel-text text-foreground">
-                🐾 Companions
-              </div>
-              <div className="text-[9px] text-muted-foreground">
-                {companions.length}/{MAX_COMPANIONS}
-              </div>
-            </button>
+              <button
+                onClick={() => setCompanionsOpen(true)}
+                className={`bg-card/80 border rounded-sm px-1 py-0.5 backdrop-blur-sm transition-colors text-center flex-1 ${
+                  companions.length > 0 
+                    ? 'border-primary hover:bg-primary/10' 
+                    : 'border-border hover:bg-muted/50'
+                }`}
+              >
+                <div className="text-[9px] pixel-text text-foreground leading-tight">
+                  🐾{companions.length}
+                </div>
+              </button>
+            </div>
           </div>
 
-          {/* Controls Overlay - Only show on depth 1 */}
-          {gameState.depth === 1 && (
-            <div className="absolute bottom-2 right-2 z-10">
-              <GameControls
-                onMove={handleMove}
-                onDescend={handleDescend}
-                canDescend={canDescend}
-                gameOver={gameState.gameOver}
-              />
-            </div>
-          )}
-
-          {/* Message Log Overlay - Bottom Left */}
-          <div className="absolute bottom-2 left-2 z-10">
+          {/* Minimap and Message Log - Bottom Left */}
+          <div className="absolute bottom-1 left-1 z-10 space-y-1">
+            <Minimap 
+              grid={gameState.grid}
+              playerPosition={gameState.player.position}
+              monsters={gameState.monsters}
+              rescuableCompanions={rescuableCompanions}
+              chests={chests}
+              depth={gameState.depth}
+            />
             <MessageLog messages={messages} />
           </div>
 
@@ -1089,7 +1150,6 @@ export const Game = () => {
             />
           )}
         </div>
-      </div>
     </div>
   );
 };

@@ -340,7 +340,7 @@ const getReachableTiles = (grid: Cell[][], start: Position): Position[] => {
         dir.x >= 0 && dir.x < GRID_SIZE &&
         dir.y >= 0 && dir.y < GRID_SIZE &&
         !visited[dir.y][dir.x] &&
-        (grid[dir.y][dir.x].type === 'floor' || grid[dir.y][dir.x].type === 'grass' || grid[dir.y][dir.x].type === 'nest' || grid[dir.y][dir.x].type === 'cave_entrance')
+        (grid[dir.y][dir.x].type === 'floor' || grid[dir.y][dir.x].type === 'grass' || grid[dir.y][dir.x].type === 'nest' || grid[dir.y][dir.x].type === 'cave_entrance' || grid[dir.y][dir.x].type === 'foliage')
       ) {
         visited[dir.y][dir.x] = true;
         queue.push(dir);
@@ -375,7 +375,7 @@ const getCaveStyle = (depth: number): CaveStyle => {
   }
 };
 
-// Generate surface level (depth 0) with nest, grass, and cave wall entrance
+// Generate surface level (depth 0) - grass clearing with one central tree
 export const generateSurface = (): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
@@ -385,42 +385,80 @@ export const generateSurface = (): Cell[][] => {
     }))
   );
 
-  // Create a larger, more natural bird's nest shape (roughly circular, 7x7 with bowl effect)
-  // Nest center at 20,20
-  const nestCenterX = 20;
-  const nestCenterY = 20;
+  // === ONE CENTRAL TREE with entrance ===
+  const treeCX = 20;
+  const treeCY = 18;
+  const trunkRadius = 2;
+  const foliageRadius = 5;
+
+  // Place trunk tiles (circular)
+  for (let dy = -trunkRadius; dy <= trunkRadius; dy++) {
+    for (let dx = -trunkRadius; dx <= trunkRadius; dx++) {
+      const xx = treeCX + dx;
+      const yy = treeCY + dy;
+      if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
+      if (Math.sqrt(dx * dx + dy * dy) <= trunkRadius) {
+        grid[yy][xx].type = 'cave_wall'; // trunk
+      }
+    }
+  }
+
+  // Place foliage canopy tiles around trunk
+  for (let dy = -foliageRadius; dy <= foliageRadius; dy++) {
+    for (let dx = -foliageRadius; dx <= foliageRadius; dx++) {
+      const xx = treeCX + dx;
+      const yy = treeCY + dy;
+      if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const noise = Math.sin(xx * 2.1 + yy * 1.3) * 0.4 + Math.cos(yy * 1.7 - xx * 0.9) * 0.3;
+      if (dist + noise <= foliageRadius && grid[yy][xx].type === 'grass') {
+        grid[yy][xx].type = 'foliage';
+      }
+    }
+  }
+
+  // Cave entrance at the base of the tree
+  const entranceY = treeCY + trunkRadius + 1;
+  grid[entranceY][treeCX].type = 'cave_entrance';
+  // Clear walkable path south of entrance
+  for (let clearY = entranceY + 1; clearY <= entranceY + 3; clearY++) {
+    for (let clearX = treeCX - 1; clearX <= treeCX + 1; clearX++) {
+      if (clearX >= 0 && clearX < GRID_SIZE && clearY >= 0 && clearY < GRID_SIZE) {
+        if (grid[clearY][clearX].type === 'foliage' || grid[clearY][clearX].type === 'cave_wall') {
+          grid[clearY][clearX].type = 'grass';
+        }
+      }
+    }
+  }
+
+  // === SQUIRREL NEST (DREY) ===
+  const nestCX = 20;
+  const nestCY = 28;
   const nestRadius = 3;
-  
-  // Create nest floor (inner area)
-  for (let y = nestCenterY - nestRadius; y <= nestCenterY + nestRadius; y++) {
-    for (let x = nestCenterX - nestRadius; x <= nestCenterX + nestRadius; x++) {
-      // Create circular shape
-      const dx = x - nestCenterX;
-      const dy = y - nestCenterY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      
-      if (distance <= nestRadius) {
+
+  // Nest floor
+  for (let y = nestCY - nestRadius; y <= nestCY + nestRadius; y++) {
+    for (let x = nestCX - nestRadius; x <= nestCX + nestRadius; x++) {
+      if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
+      const dx = x - nestCX;
+      const dy = y - nestCY;
+      if (Math.sqrt(dx * dx + dy * dy) <= nestRadius) {
         grid[y][x].type = 'nest';
       }
     }
   }
-  
-  // Create nest walls (raised edges around the nest) - but leave opening at the bottom
-  for (let y = nestCenterY - nestRadius - 1; y <= nestCenterY + nestRadius + 1; y++) {
-    for (let x = nestCenterX - nestRadius - 1; x <= nestCenterX + nestRadius + 1; x++) {
+
+  // Nest rim walls - leave opening toward the tree (north)
+  for (let y = nestCY - nestRadius - 1; y <= nestCY + nestRadius + 1; y++) {
+    for (let x = nestCX - nestRadius - 1; x <= nestCX + nestRadius + 1; x++) {
       if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
-      
-      const dx = x - nestCenterX;
-      const dy = y - nestCenterY;
+      const dx = x - nestCX;
+      const dy = y - nestCY;
       const distance = Math.sqrt(dx * dx + dy * dy);
-      
-      // Wall is at the edge (between radius and radius+1.2)
+
       if (distance > nestRadius && distance <= nestRadius + 1.2) {
-        // Leave an opening at the bottom-right (positive x, positive y direction)
-        // This creates a natural entrance for the squirrel to climb out
         const angle = Math.atan2(dy, dx);
-        const isOpening = angle > 0.3 && angle < 1.2; // Opening roughly at bottom-right
-        
+        const isOpening = angle < -1.0 && angle > -2.1;
         if (!isOpening) {
           grid[y][x].type = 'nest_wall';
         }
@@ -428,15 +466,17 @@ export const generateSurface = (): Cell[][] => {
     }
   }
 
-  // Create cave wall at the top of the screen
-  for (let y = 0; y <= 6; y++) {
-    for (let x = 0; x < GRID_SIZE; x++) {
-      grid[y][x].type = 'cave_wall';
+  // Clear path from nest to entrance tree
+  for (let y = nestCY - nestRadius - 1; y >= 16; y--) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = nestCX + dx;
+      if (xx >= 0 && xx < GRID_SIZE && y >= 0 && y < GRID_SIZE) {
+        if (grid[y][xx].type === 'foliage') {
+          grid[y][xx].type = 'grass';
+        }
+      }
     }
   }
-
-  // Cave entrance (hole in the wall) - walkable cell
-  grid[6][20].type = 'cave_entrance';
 
   return grid;
 };
@@ -953,8 +993,8 @@ export const canMoveTo = (position: Position, grid: Cell[][]): boolean => {
     return false;
   }
   const cellType = grid[position.y][position.x].type;
-  // Can move to floor, stairs, grass, nest, and cave_entrance (not wall or cave_wall)
-  return cellType !== 'wall' && cellType !== 'cave_wall';
+  // Can move to floor, stairs, grass, nest, foliage, and cave_entrance (not wall, cave_wall, or nest_wall)
+  return cellType !== 'wall' && cellType !== 'cave_wall' && cellType !== 'nest_wall';
 };
 
 export const getMonsterAt = (position: Position, monsters: Monster[]): Monster | undefined => {
