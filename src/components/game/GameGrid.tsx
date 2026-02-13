@@ -4,6 +4,8 @@ import { RescuableCompanion } from '@/types/companion';
 import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
 import playerSprite from '@/assets/player-squirrel.png';
 
+// Interfaces, constants, helper functions through line 219
+
 interface GameGridProps {
   gameState: GameState;
   spellEffect?: { active: boolean; timestamp: number };
@@ -458,11 +460,10 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         } else if (cell.type === 'nest' && depth === 0) {
           tileBackground = nestTexture(x, y);
         } else if (cell.type === 'cave_entrance' && depth === 0) {
-          tileBackground = 'radial-gradient(ellipse, hsl(0 0% 2%) 20%, hsl(20 30% 8%) 60%, hsl(25 35% 15%) 100%)';
+          tileBackground = 'radial-gradient(ellipse at 50% 40%, hsl(0 0% 0%) 30%, hsl(20 25% 10%) 70%, hsl(22 35% 18%) 100%)';
           extraStyle = { 
-            boxShadow: 'inset 0 0 12px rgba(0,0,0,0.95), 0 0 8px rgba(180, 120, 40, 0.3)',
+            boxShadow: 'inset 0 0 8px rgba(0,0,0,0.9)',
           };
-          tileSymbol = '🕳️';
         } else {
           // Cave floor - textured stone
           tileBackground = stoneFloorTexture(x, y, cp.floorH, cp.floorS, cp.floorL);
@@ -511,81 +512,102 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
           </div>
         );
 
-        // --- FOLIAGE CANOPY (rendered above ground for foliage tiles) ---
-        if (cell.type === 'foliage' && depth === 0) {
-          const CANOPY_ELEVATION = 40;
-          const canopySize = 56 + (tileHash(x, y, 50) * 20);
-          const canopyH = canopySize * 0.55;
-          const hue = 115 + (tileHash(x, y, 51) - 0.5) * 20;
-          const sat = 40 + tileHash(x, y, 52) * 20;
-          const light = 25 + tileHash(x, y, 53) * 15;
-          const light2 = light + 8 + tileHash(x, y, 54) * 8;
-          
+        // Foliage tiles just render as grass (canopy is drawn on the trunk tile)
+
+      }
+
+      // --- CENTRAL TREE (cave_wall at surface) - sprite-style standing tree ---
+      if (cell.type === 'cave_wall' && depth === 0) {
+        const TRUNK_W = 36;
+        const TRUNK_H = 85;
+        // Canopy cluster: multiple overlapping ovals like real isometric game trees
+        const canopyOvals = [
+          // Bottom row (widest, behind trunk top)
+          { ox: -44, oy: -100, w: 64, h: 46 },
+          { ox: 14, oy: -95, w: 60, h: 44 },
+          // Middle row
+          { ox: -32, oy: -128, w: 68, h: 48 },
+          { ox: 20, oy: -122, w: 64, h: 46 },
+          { ox: -8, oy: -115, w: 62, h: 48 },
+          // Top row
+          { ox: -16, oy: -148, w: 56, h: 42 },
+          { ox: 10, oy: -142, w: 52, h: 38 },
+          { ox: -4, oy: -158, w: 46, h: 34 },
+        ];
+
+        // Trunk - thicker vertical rectangle
+        tiles.push(
+          <div
+            key={`tree-trunk-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - TRUNK_W / 2,
+              top: offsetY + screenY - TRUNK_H + 6,
+              width: TRUNK_W,
+              height: TRUNK_H,
+              zIndex: renderY + renderX + 5,
+              background: `linear-gradient(90deg, 
+                hsl(20 30% 12%) 0%, 
+                hsl(22 35% 20%) 25%, 
+                hsl(25 38% 25%) 50%, 
+                hsl(22 35% 18%) 75%, 
+                hsl(18 28% 10%) 100%
+              )`,
+              borderRadius: '3px 3px 0 0',
+            }}
+          />
+        );
+
+        // Dark hole at base of trunk (cave entrance visual cue)
+        tiles.push(
+          <div
+            key={`tree-hole-${x}-${y}`}
+            className="absolute"
+            style={{
+              left: offsetX + screenX - 10,
+              top: offsetY + screenY - 12,
+              width: 20,
+              height: 14,
+              zIndex: renderY + renderX + 6,
+              background: `radial-gradient(ellipse at 50% 30%, 
+                hsl(0 0% 0%) 40%, 
+                hsl(20 20% 8%) 80%, 
+                transparent 100%
+              )`,
+              borderRadius: '40% 40% 50% 50%',
+            }}
+          />
+        );
+
+        // Canopy - cluster of overlapping ovals with shading
+        canopyOvals.forEach((oval, i) => {
+          const hue = 115 + (i % 3) * 5;
+          const sat = 45 + (i % 2) * 10;
+          // Top ovals are lighter (lit from above)
+          const lightBase = i >= 5 ? 38 : i >= 2 ? 32 : 26;
+          const lightHi = lightBase + 10;
+
           tiles.push(
             <div
-              key={`canopy-${x}-${y}`}
+              key={`tree-leaf-${x}-${y}-${i}`}
               className="absolute pointer-events-none"
               style={{
-                left: offsetX + screenX - canopySize / 2,
-                top: offsetY + screenY - CANOPY_ELEVATION - canopyH / 2,
-                width: canopySize,
-                height: canopyH,
-                zIndex: renderY + renderX + 100, // Above everything
+                left: offsetX + screenX + oval.ox,
+                top: offsetY + screenY + oval.oy,
+                width: oval.w,
+                height: oval.h,
+                zIndex: renderY + renderX + 100 + i,
                 borderRadius: '50%',
-                background: `radial-gradient(ellipse at 40% 35%, 
-                  hsl(${hue} ${sat + 10}% ${light2}%) 0%, 
-                  hsl(${hue} ${sat}% ${light}%) 50%, 
-                  hsl(${hue + 5} ${sat - 5}% ${light - 8}%) 100%
+                background: `radial-gradient(ellipse at 45% 35%, 
+                  hsl(${hue} ${sat + 8}% ${lightHi}%) 0%, 
+                  hsl(${hue} ${sat}% ${lightBase}%) 55%, 
+                  hsl(${hue + 5} ${sat - 5}% ${lightBase - 10}%) 100%
                 )`,
-                opacity: 0.88 + tileHash(x, y, 55) * 0.12,
-                filter: `drop-shadow(0 4px 6px rgba(0,0,0,0.3))`,
+                border: '1px solid hsl(128 30% 12%)',
               }}
             />
           );
-        }
-      }
-
-      // --- TREE TRUNK (cave_wall at surface) - tall standing trees ---
-      if (cell.type === 'cave_wall' && depth === 0) {
-        const TRUNK_HEIGHT = 50;
-        
-        tiles.push(
-          <div
-            key={`cave-wall-${x}-${y}`}
-            className="absolute"
-            style={{
-              left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - TRUNK_HEIGHT,
-              width: TILE_WIDTH,
-              height: TILE_HEIGHT + TRUNK_HEIGHT,
-              zIndex: renderY + renderX + 2,
-            }}
-          >
-            {/* Top of trunk */}
-            <div 
-              className="iso-tile-wall-top"
-              style={{ background: barkTopTexture(x, y) }}
-            />
-            {/* Left face - tall trunk */}
-            <div 
-              className="iso-tile-wall-left"
-              style={{ 
-                top: `${TILE_HEIGHT / 2}px`,
-                height: TRUNK_HEIGHT,
-                background: barkSideTexture(x, y, 'left'),
-              }}
-            />
-            {/* Right face - tall trunk */}
-            <div 
-              className="iso-tile-wall-right"
-              style={{ 
-                top: `${TILE_HEIGHT / 2}px`,
-                height: TRUNK_HEIGHT,
-                background: barkSideTexture(x, y, 'right'),
-              }}
-            />
-          </div>
-        );
+        });
       }
 
       // --- DUNGEON WALLS ---
