@@ -124,22 +124,34 @@ const getRarityWeights = (depth: number): Record<ItemRarity, number> => {
   }
 };
 
-const selectRarity = (depth: number): ItemRarity => {
+const RARITY_ORDER: ItemRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+const selectRarity = (depth: number, minimumRarity: ItemRarity = 'common'): ItemRarity => {
   const weights = getRarityWeights(depth);
-  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  const minimumIndex = RARITY_ORDER.indexOf(minimumRarity);
+  const allowed = RARITY_ORDER
+    .filter(rarity => RARITY_ORDER.indexOf(rarity) >= minimumIndex && weights[rarity] > 0);
+
+  if (allowed.length === 0) return minimumRarity;
+
+  const total = allowed.reduce((sum, rarity) => sum + weights[rarity], 0);
   let roll = Math.random() * total;
-  
-  for (const [rarity, weight] of Object.entries(weights)) {
-    roll -= weight;
-    if (roll <= 0) return rarity as ItemRarity;
+
+  for (const rarity of allowed) {
+    roll -= weights[rarity];
+    if (roll <= 0) return rarity;
   }
-  return 'common';
+  return allowed[allowed.length - 1];
 };
 
 let itemIdCounter = 0;
 
-export const generateRandomItem = (depth: number, slot?: EquipmentSlot): Equipment => {
-  const rarity = selectRarity(depth);
+export const generateRandomItem = (
+  depth: number,
+  slot?: EquipmentSlot,
+  minimumRarity?: ItemRarity,
+): Equipment => {
+  const rarity = selectRarity(depth, minimumRarity);
   
   // Filter by slot if specified, and by rarity
   const pool = ALL_ITEMS.filter(item => 

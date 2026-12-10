@@ -99,6 +99,20 @@ export const generateChest = (
   };
 };
 
+// Every hidden room has a real chest with guaranteed rare-or-better equipment.
+export const generateSecretChest = (position: Position): Chest => {
+  return {
+    id: `secret_${generateChestId()}`,
+    position: { ...position },
+    rarity: 'golden',
+    icon: '✨',
+    isMimic: false,
+    opened: false,
+    lootRarityBonus: 3,
+    isSecret: true,
+  };
+};
+
 // Create a mimic monster from a chest
 export const createMimicFromChest = (chest: Chest, depth: number): Monster => {
   const stats = getMimicStats(depth, chest.rarity);

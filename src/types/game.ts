@@ -50,6 +50,19 @@ export interface Cell {
   type: CellType;
   explored: boolean;
   visible: boolean;
+  isSecretWall?: boolean; // The one ordinary-looking block that opens the room
+  isSecretRoom?: boolean; // Always omitted from the minimap
+  secretRevealed?: boolean;
+}
+
+export interface SecretRoom {
+  entrance: Position;
+  floorPositions: Position[];
+  wallPositions: Position[];
+  chestPosition: Position;
+  revealed: boolean;
+  wallType: Extract<CellType, 'wall' | 'nest_wall'>;
+  floorType: Extract<CellType, 'floor' | 'nest'>;
 }
 
 export interface GameState {
@@ -63,4 +76,5 @@ export interface GameState {
   initialMonsterCount: number;
   floorCleared: boolean;
   hiddenStairPos?: Position; // Stairs hidden until boss is defeated on boss floors
+  secretRoom: SecretRoom;
 }

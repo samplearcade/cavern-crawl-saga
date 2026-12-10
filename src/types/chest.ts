@@ -20,6 +20,7 @@ export interface Chest {
   isMimic: boolean;
   opened: boolean;
   lootRarityBonus: number;
+  isSecret?: boolean;
 }
 
 // Chest definitions by rarity

@@ -1,5 +1,6 @@
-import { GameState, Player, Monster, Cell, Position } from '@/types/game';
+import { GameState, Player, Monster, Cell, Position, SecretRoom } from '@/types/game';
 import { Equipment, PlayerEquipment, InventoryItem, Consumable, isConsumable, isEquipment } from '@/types/equipment';
+import { placeSecretRoom, placeSurfaceSecretRoom } from './secretRoomLogic';
 
 const GRID_SIZE = 40;
 
