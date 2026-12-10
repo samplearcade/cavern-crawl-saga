@@ -227,7 +227,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
   const gridHeight = grid.length;
   
   // Padding tiles to fill black space around grid at surface level
-  const BORDER_PAD = depth === 0 ? 8 : 0;
+  const BORDER_PAD = depth === 0 ? 2 : 0;
   const totalWidth = gridWidth + BORDER_PAD * 2;
   const totalHeight = gridHeight + BORDER_PAD * 2;
   
@@ -320,11 +320,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
       const renderY = y + BORDER_PAD;
       const { screenX, screenY } = toIsometric(renderX, renderY);
       
-      // --- BORDER TILES (outside grid) - dense forest wall ---
+      // --- SURFACE BORDER ---
+      // Plain grass only: decorative trees here used to obscure the real entrance.
       if (!isInGrid && depth === 0) {
-        const TRUNK_HEIGHT = 50;
-        
-        // Grass floor underneath
         tiles.push(
           <div
             key={`border-${x}-${y}`}
@@ -338,59 +336,9 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
             }}
           >
             <div className="iso-tile-floor" style={{ background: grassTexture(x, y) }} />
+            <div className="iso-tile-floor" style={{ background: grassOverlay(x, y), pointerEvents: 'none' }} />
           </div>
         );
-        
-        // Every border tile is a tree trunk
-        tiles.push(
-          <div
-            key={`border-trunk-${x}-${y}`}
-            className="absolute"
-            style={{
-              left: offsetX + screenX - TILE_WIDTH / 2,
-              top: offsetY + screenY - TRUNK_HEIGHT,
-              width: TILE_WIDTH,
-              height: TILE_HEIGHT + TRUNK_HEIGHT,
-              zIndex: renderY + renderX + 2,
-            }}
-          >
-            <div className="iso-tile-wall-top" style={{ background: barkTopTexture(x, y) }} />
-            <div className="iso-tile-wall-left" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'left') }} />
-            <div className="iso-tile-wall-right" style={{ top: `${TILE_HEIGHT / 2}px`, height: TRUNK_HEIGHT, background: barkSideTexture(x, y, 'right') }} />
-          </div>
-        );
-        
-        // Canopy on every other tile for density without overdoing it
-        if ((x + y) % 2 === 0) {
-          const canopySize = 60 + (tileHash(x, y, 50) * 16);
-          const canopyH = canopySize * 0.55;
-          const hue = 115 + (tileHash(x, y, 51) - 0.5) * 20;
-          const sat = 40 + tileHash(x, y, 52) * 20;
-          const light = 25 + tileHash(x, y, 53) * 15;
-          const light2 = light + 8 + tileHash(x, y, 54) * 8;
-          
-          tiles.push(
-            <div
-              key={`border-canopy-${x}-${y}`}
-              className="absolute pointer-events-none"
-              style={{
-                left: offsetX + screenX - canopySize / 2,
-                top: offsetY + screenY - 40 - canopyH / 2,
-                width: canopySize,
-                height: canopyH,
-                zIndex: renderY + renderX + 100,
-                borderRadius: '50%',
-                background: `radial-gradient(ellipse at 40% 35%, 
-                  hsl(${hue} ${sat + 10}% ${light2}%) 0%, 
-                  hsl(${hue} ${sat}% ${light}%) 50%, 
-                  hsl(${hue + 5} ${sat - 5}% ${light - 8}%) 100%
-                )`,
-                opacity: 0.9,
-              }}
-            />
-          );
-        }
-        
         continue;
       }
       

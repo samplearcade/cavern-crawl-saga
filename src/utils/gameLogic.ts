@@ -375,7 +375,7 @@ const getCaveStyle = (depth: number): CaveStyle => {
   }
 };
 
-// Generate surface level (depth 0) - grass clearing with one central tree
+// Generate surface level (depth 0) - an open clearing with one accessible entrance tree
 export const generateSurface = (): Cell[][] => {
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
     Array(GRID_SIZE).fill(null).map(() => ({
@@ -385,51 +385,13 @@ export const generateSurface = (): Cell[][] => {
     }))
   );
 
-  // === ONE CENTRAL TREE with entrance ===
-  const treeCX = 20;
-  const treeCY = 18;
-  const trunkRadius = 2;
-  const foliageRadius = 5;
-
-  // Place trunk tiles (circular)
-  for (let dy = -trunkRadius; dy <= trunkRadius; dy++) {
-    for (let dx = -trunkRadius; dx <= trunkRadius; dx++) {
-      const xx = treeCX + dx;
-      const yy = treeCY + dy;
-      if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
-      if (Math.sqrt(dx * dx + dy * dy) <= trunkRadius) {
-        grid[yy][xx].type = 'cave_wall'; // trunk
-      }
-    }
-  }
-
-  // Place foliage canopy tiles around trunk
-  for (let dy = -foliageRadius; dy <= foliageRadius; dy++) {
-    for (let dx = -foliageRadius; dx <= foliageRadius; dx++) {
-      const xx = treeCX + dx;
-      const yy = treeCY + dy;
-      if (xx < 0 || xx >= GRID_SIZE || yy < 0 || yy >= GRID_SIZE) continue;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const noise = Math.sin(xx * 2.1 + yy * 1.3) * 0.4 + Math.cos(yy * 1.7 - xx * 0.9) * 0.3;
-      if (dist + noise <= foliageRadius && grid[yy][xx].type === 'grass') {
-        grid[yy][xx].type = 'foliage';
-      }
-    }
-  }
-
-  // Cave entrance at the base of the tree
-  const entranceY = treeCY + trunkRadius + 1;
-  grid[entranceY][treeCX].type = 'cave_entrance';
-  // Clear walkable path south of entrance
-  for (let clearY = entranceY + 1; clearY <= entranceY + 3; clearY++) {
-    for (let clearX = treeCX - 1; clearX <= treeCX + 1; clearX++) {
-      if (clearX >= 0 && clearX < GRID_SIZE && clearY >= 0 && clearY < GRID_SIZE) {
-        if (grid[clearY][clearX].type === 'foliage' || grid[clearY][clearX].type === 'cave_wall') {
-          grid[clearY][clearX].type = 'grass';
-        }
-      }
-    }
-  }
+  // A single standing tree. The walkable entrance is directly south of its trunk,
+  // with no foliage or additional trunks hiding it.
+  const treeX = 20;
+  const treeY = 17;
+  const entrance = { x: treeX, y: treeY + 1 };
+  grid[treeY][treeX].type = 'cave_wall';
+  grid[entrance.y][entrance.x].type = 'cave_entrance';
 
   // === SQUIRREL NEST (DREY) ===
   const nestCX = 20;
@@ -448,7 +410,7 @@ export const generateSurface = (): Cell[][] => {
     }
   }
 
-  // Nest rim walls - leave opening toward the tree (north)
+  // Nest rim walls - leave a wide opening toward the tree (north)
   for (let y = nestCY - nestRadius - 1; y <= nestCY + nestRadius + 1; y++) {
     for (let x = nestCX - nestRadius - 1; x <= nestCX + nestRadius + 1; x++) {
       if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) continue;
@@ -458,7 +420,7 @@ export const generateSurface = (): Cell[][] => {
 
       if (distance > nestRadius && distance <= nestRadius + 1.2) {
         const angle = Math.atan2(dy, dx);
-        const isOpening = angle < -1.0 && angle > -2.1;
+        const isOpening = angle < -0.8 && angle > -2.35;
         if (!isOpening) {
           grid[y][x].type = 'nest_wall';
         }
@@ -466,15 +428,10 @@ export const generateSurface = (): Cell[][] => {
     }
   }
 
-  // Clear path from nest to entrance tree
-  for (let y = nestCY - nestRadius - 1; y >= 16; y--) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const xx = nestCX + dx;
-      if (xx >= 0 && xx < GRID_SIZE && y >= 0 && y < GRID_SIZE) {
-        if (grid[y][xx].type === 'foliage') {
-          grid[y][xx].type = 'grass';
-        }
-      }
+  // Guarantee a three-tile-wide, obstacle-free route from the nest to the cave.
+  for (let y = entrance.y; y <= nestCY - nestRadius - 1; y++) {
+    for (let x = treeX - 1; x <= treeX + 1; x++) {
+      grid[y][x].type = y === entrance.y && x === entrance.x ? 'cave_entrance' : 'grass';
     }
   }
 

@@ -870,7 +870,7 @@ export const Game = () => {
 
   // Use refs to persist key state and functions across re-renders
   const pressedKeysRef = useRef<Set<string>>(new Set());
-  const moveIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const moveIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleMoveRef = useRef(handleMove);
   const handleDescendRef = useRef(handleDescend);
   const handleCastSpellRef = useRef(handleCastSpell);
