@@ -49,7 +49,7 @@ const findChestSpawnPosition = (grid: Cell[][], playerSpawn: Position): Position
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
       const cell = grid[y][x];
-      if (cell.type === 'floor') {
+      if (cell.type === 'floor' && !cell.isSecretRoom) {
         // Must be at least 10 tiles away from player spawn
         const dist = Math.abs(x - playerSpawn.x) + Math.abs(y - playerSpawn.y);
         if (dist >= 10) {
@@ -79,7 +79,8 @@ export const generateChest = (
   
   // Select rarity
   const rarity = selectChestRarity(depth);
-  const template = CHEST_TEMPLATES.find(t => t.rarity === rarity)!;
+  const template = CHEST_TEMPLATES.find(t => t.rarity === rarity);
+  if (!template) return null;
   
   // Find spawn position
   const position = findChestSpawnPosition(grid, playerSpawn);
@@ -142,6 +143,9 @@ export const createMimicFromChest = (chest: Chest, depth: number): Monster => {
 
 // Generate loot from a chest based on rarity
 export const generateChestLoot = (chest: Chest, depth: number): InventoryItem[] => {
+  if (chest.isSecret) {
+    return [generateRandomItem(depth + chest.lootRarityBonus * 3, undefined, 'rare')];
+  }
   const loot: InventoryItem[] = [];
   
   // Effective depth for item generation (boosted by chest rarity)

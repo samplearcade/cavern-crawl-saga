@@ -439,10 +439,12 @@ export const generateSurface = (): Cell[][] => {
   return grid;
 };
 
-export const generateCave = (depth: number = 1): { grid: Cell[][]; stairPos: Position } => {
+export const generateCave = (depth: number = 1): { grid: Cell[][]; stairPos: Position; secretRoom: SecretRoom } => {
   // Depth 0 is the surface
   if (depth === 0) {
-    return { grid: generateSurface(), stairPos: { x: 0, y: 0 } };
+    const grid = generateSurface();
+    const secretRoom = placeSurfaceSecretRoom(grid);
+    return { grid, stairPos: { x: 0, y: 0 }, secretRoom };
   }
 
   const grid: Cell[][] = Array(GRID_SIZE).fill(null).map(() =>
@@ -725,6 +727,10 @@ export const generateCave = (depth: number = 1): { grid: Cell[][]; stairPos: Pos
     attempts++;
   }
   
+  // Reserve the sealed room before choosing stairs or spawning any entities.
+  const secretRoom = placeSecretRoom(grid, reachableTiles, { wallType: 'wall', floorType: 'floor' });
+  reachableTiles = getReachableTiles(grid, { x: 20, y: 20 });
+
   // Place stairs in a reachable tile far from center
   const farTiles = reachableTiles.filter(pos => {
     const dist = Math.sqrt(Math.pow(pos.x - 20, 2) + Math.pow(pos.y - 20, 2));
@@ -752,7 +758,7 @@ export const generateCave = (depth: number = 1): { grid: Cell[][]; stairPos: Pos
   
   grid[stairPos.y][stairPos.x].type = 'stairs';
 
-  return { grid, stairPos };
+  return { grid, stairPos, secretRoom };
 };
 
 const countNeighbors = (grid: boolean[][], x: number, y: number): number => {
@@ -950,7 +956,9 @@ export const canMoveTo = (position: Position, grid: Cell[][]): boolean => {
   if (position.y < 0 || position.y >= GRID_SIZE || position.x < 0 || position.x >= GRID_SIZE) {
     return false;
   }
-  const cellType = grid[position.y][position.x].type;
+  const cell = grid[position.y][position.x];
+  if (cell.isSecretRoom && !cell.secretRevealed) return false;
+  const cellType = cell.type;
   // Can move to floor, stairs, grass, nest, foliage, and cave_entrance (not wall, cave_wall, or nest_wall)
   return cellType !== 'wall' && cellType !== 'cave_wall' && cellType !== 'nest_wall';
 };

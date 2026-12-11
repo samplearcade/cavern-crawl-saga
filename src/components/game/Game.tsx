@@ -39,12 +39,14 @@ import {
 } from '@/utils/companionLogic';
 import {
   generateChest,
+  generateSecretChest,
   getChestAtPosition,
   createMimicFromChest,
   generateChestLoot,
   getChestRarityName,
 } from '@/utils/chestLogic';
 import { CHEST_RARITY_COLORS } from '@/types/chest';
+import { revealSecretRoom } from '@/utils/secretRoomLogic';
 import { GameGrid } from './GameGrid';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
@@ -72,9 +74,6 @@ export const Game = () => {
   const [companions, setCompanions] = useState<Companion[]>([]);
   const [rescuableCompanions, setRescuableCompanions] = useState<RescuableCompanion[]>([]);
   
-  // Chest system state
-  const [chests, setChests] = useState<Chest[]>([]);
-  
   // Run stats tracking
   const runStatsRef = useRef<RunStats>({
     depthReached: 0,
@@ -93,7 +92,7 @@ export const Game = () => {
     const basePlayer = createInitialPlayer();
     const player = applyMetaUpgrades(basePlayer, meta);
     // Start at depth 0 (surface)
-    const { grid } = generateCave(0);
+    const { grid, secretRoom } = generateCave(0);
     const monsters: Monster[] = []; // No monsters on surface
     
     return {
@@ -107,8 +106,14 @@ export const Game = () => {
       initialMonsterCount: 0,
       floorCleared: true, // No monsters to clear on surface
       hiddenStairPos: undefined,
+      secretRoom,
     };
   });
+
+  // Initialize the surface chest from the same generated room as the game state.
+  const [chests, setChests] = useState<Chest[]>(() => [
+    generateSecretChest(gameState.secretRoom.chestPosition),
+  ]);
 
   const [messages, setMessages] = useState<string[]>([]);
 
@@ -197,6 +202,23 @@ export const Game = () => {
 
       // Update direction regardless of whether move succeeds
       const newDirection = (dx !== 0 || dy !== 0) ? getDirection(dx, dy) : prev.player.direction;
+
+      // Only a movement attempt into this exact, ordinary-looking block opens it.
+      const targetCell = prev.grid[newPos.y]?.[newPos.x];
+      const room = prev.secretRoom;
+      if (targetCell?.isSecretWall && !room.revealed &&
+          newPos.x === room.entrance.x && newPos.y === room.entrance.y &&
+          (dx !== 0 || dy !== 0)) {
+        const revealedGrid = revealSecretRoom(prev.grid, room);
+        addMessage('🗝️ The wall gives way! You discovered a hidden treasure room.');
+        return {
+          ...prev,
+          player: { ...prev.player, position: newPos, direction: newDirection },
+          grid: updateVisibility(revealedGrid, newPos, prev.depth),
+          secretRoom: { ...room, revealed: true },
+          turn: prev.turn + 1,
+        };
+      }
 
       // Check if can move
       if (!canMoveTo(newPos, prev.grid)) {
@@ -388,7 +410,7 @@ export const Game = () => {
         } else {
           // Real treasure chest! Generate loot
           const loot = generateChestLoot(chestHere, prev.depth);
-          const chestName = getChestRarityName(chestHere.rarity);
+          const chestName = chestHere.isSecret ? 'Secret Chest' : getChestRarityName(chestHere.rarity);
           
           addMessage(`📦 You open a ${chestName}!`);
           toast.success(`${chestHere.icon} ${chestName} opened!`, {
@@ -453,7 +475,7 @@ export const Game = () => {
         }
 
         // Generate new level
-        const { grid: newLevelGrid, stairPos } = generateCave(newDepth);
+        const { grid: newLevelGrid, stairPos, secretRoom } = generateCave(newDepth);
         const isBossFloor = newDepth % 5 === 0 && newDepth > 0;
         
         // On boss floors, hide the stairs until boss is defeated
@@ -477,10 +499,10 @@ export const Game = () => {
         // Generate chest for this floor (very rare)
         const newChest = generateChest(newDepth, newLevelGrid, { x: 20, y: 20 });
         if (newChest) {
-          setChests([newChest]);
+          setChests([generateSecretChest(secretRoom.chestPosition), newChest]);
           addMessage(`✨ Something glimmers in the darkness...`);
         } else {
-          setChests([]);
+          setChests([generateSecretChest(secretRoom.chestPosition)]);
         }
         
         // Restore some mana when descending
@@ -505,6 +527,7 @@ export const Game = () => {
           initialMonsterCount: newMonsters.length,
           floorCleared: false,
           hiddenStairPos,
+          secretRoom,
         };
       }
       
@@ -560,7 +583,7 @@ export const Game = () => {
     }
 
     // Generate new level
-    const { grid: newGrid, stairPos } = generateCave(newDepth);
+    const { grid: newGrid, stairPos, secretRoom } = generateCave(newDepth);
     const isBossFloor = newDepth % 5 === 0;
     
     // On boss floors, hide the stairs until boss is defeated
@@ -571,8 +594,12 @@ export const Game = () => {
     }
     
     const monsters = generateMonsters(newDepth, newGrid);
-    const player = { ...gameState.player, position: { x: 10, y: 10 } };
+    const player = { ...gameState.player, position: { x: 20, y: 20 } };
     const visibleGrid = updateVisibility(newGrid, player.position, newDepth);
+    const newChest = generateChest(newDepth, newGrid, player.position);
+    setChests([generateSecretChest(secretRoom.chestPosition), ...(newChest ? [newChest] : [])]);
+    const newCompanion = generateRescuableCompanion(newDepth, newGrid, player.position);
+    setRescuableCompanions(newCompanion ? [newCompanion] : []);
 
     setGameState({
       ...gameState,
@@ -584,6 +611,7 @@ export const Game = () => {
       initialMonsterCount: monsters.length,
       floorCleared: false,
       hiddenStairPos,
+      secretRoom,
     });
   }, [gameState, addMessage]);
 
@@ -838,7 +866,7 @@ export const Game = () => {
     const basePlayer = createInitialPlayer();
     const player = applyMetaUpgrades(basePlayer, metaProgression);
     // Start at depth 0 (surface)
-    const { grid } = generateCave(0);
+    const { grid, secretRoom } = generateCave(0);
     
     setGameState({
       player,
@@ -851,6 +879,7 @@ export const Game = () => {
       initialMonsterCount: 0,
       floorCleared: true,
       hiddenStairPos: undefined,
+      secretRoom,
     });
     setMessages([]);
     setShowStatAllocation(false);
@@ -858,7 +887,7 @@ export const Game = () => {
     setDeathStats(null);
     setCompanions([]); // Reset companions for new run
     setRescuableCompanions([]);
-    setChests([]); // Reset chests for new run
+    setChests([generateSecretChest(secretRoom.chestPosition)]);
     toast.success('New adventure begins!', {
       description: `Run #${metaProgression.totalRuns + 1}`,
     });

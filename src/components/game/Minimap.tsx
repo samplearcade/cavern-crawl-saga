@@ -1,6 +1,7 @@
 import { Cell, Position, Monster } from '@/types/game';
 import { RescuableCompanion } from '@/types/companion';
 import { Chest, CHEST_RARITY_COLORS } from '@/types/chest';
+import { getMinimapCell, isSecretRoomPosition } from '@/utils/secretRoomLogic';
 
 interface MinimapProps {
   grid: Cell[][];
@@ -48,7 +49,8 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
           className="absolute inset-0"
         >
           {grid.map((row, y) =>
-            row.map((cell, x) => {
+            row.map((actualCell, x) => {
+              const cell = getMinimapCell(actualCell, depth);
               if (!cell.explored) return null;
               
               let fill = 'hsl(240 8% 15%)'; // Unexplored
@@ -78,7 +80,7 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
           
           {/* Companions (yellow dots) */}
           {rescuableCompanions
-            .filter(c => !c.rescued && grid[c.position.y]?.[c.position.x]?.visible)
+            .filter(c => !c.rescued && !isSecretRoomPosition(grid, c.position) && grid[c.position.y]?.[c.position.x]?.visible)
             .map(companion => (
               <circle
                 key={companion.id}
@@ -93,7 +95,7 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
           
           {/* Chests (colored by rarity) */}
           {chests
-            .filter(c => !c.opened && grid[c.position.y]?.[c.position.x]?.visible)
+            .filter(c => !c.isSecret && !c.opened && !isSecretRoomPosition(grid, c.position) && grid[c.position.y]?.[c.position.x]?.visible)
             .map(chest => (
               <rect
                 key={chest.id}
@@ -109,7 +111,7 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
           
           {/* Monsters (red dots) */}
           {monsters
-            .filter(m => grid[m.position.y]?.[m.position.x]?.visible)
+            .filter(m => !isSecretRoomPosition(grid, m.position) && grid[m.position.y]?.[m.position.x]?.visible)
             .map(monster => (
               <circle
                 key={monster.id}
@@ -122,14 +124,14 @@ export const Minimap = ({ grid, playerPosition, monsters, rescuableCompanions = 
           }
           
           {/* Player (green dot) */}
-          <circle
+          {!isSecretRoomPosition(grid, playerPosition) && <circle
             cx={offsetX + playerPosition.x * scaledCellSize + scaledCellSize / 2}
             cy={offsetY + playerPosition.y * scaledCellSize + scaledCellSize / 2}
             r={scaledCellSize * 1.2}
             fill="hsl(120 60% 50%)"
             stroke="hsl(120 80% 70%)"
             strokeWidth={1}
-          />
+          />}
         </svg>
       </div>
       

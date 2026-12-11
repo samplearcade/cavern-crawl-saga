@@ -104,7 +104,9 @@ export const placeSecretRoom = (
 ): SecretRoom => {
   const candidates = (reachableTiles.length > 0 ? reachableTiles : [{ x: 20, y: 20 }])
     .flatMap(approach => DIRECTIONS.map(direction => getSecretLayout(approach, direction)))
-    .filter(layout => layoutIsInsideGrid(grid, layout));
+    .filter(layout => layoutIsInsideGrid(grid, layout) &&
+      [layout.entrance, ...layout.floorPositions, ...layout.wallPositions]
+        .every(position => Math.max(Math.abs(position.x - 20), Math.abs(position.y - 20)) >= 5));
 
   // Prefer a chamber carved entirely from existing walls so no normal floor or
   // corridor is removed. Random selection makes its position different each run.
@@ -134,7 +136,42 @@ export const placeSecretRoom = (
     throw new Error('Unable to place the guaranteed secret room.');
   }
 
-  return writeSecretRoom(grid, selected, options);
+  const room = writeSecretRoom(grid, selected, options);
+
+  // A rare fallback can replace part of a corridor. Reconnect its approach
+  // without cutting through the chamber or adding another opening.
+  const findPath = (allowWalls: boolean): Position[] | undefined => {
+    const start = { x: 20, y: 20 };
+    const queue = [start];
+    const previous = new Map<string, Position | undefined>([[keyOf(start), undefined]]);
+    for (let index = 0; index < queue.length; index++) {
+      const current = queue[index];
+      if (keyOf(current) === keyOf(selected.approach)) {
+        const path: Position[] = [];
+        let step: Position | undefined = current;
+        while (step) {
+          path.push(step);
+          step = previous.get(keyOf(step));
+        }
+        return path;
+      }
+      for (const direction of DIRECTIONS) {
+        const next = { x: current.x + direction.x, y: current.y + direction.y };
+        const cell = grid[next.y]?.[next.x];
+        if (!isInsideGrid(grid, next) || !cell || cell.isSecretRoom || cell.isSecretWall ||
+            previous.has(keyOf(next)) || (!allowWalls && cell.type !== options.floorType)) continue;
+        previous.set(keyOf(next), current);
+        queue.push(next);
+      }
+    }
+    return undefined;
+  };
+  if (!findPath(false)) {
+    const path = findPath(true);
+    if (!path) throw new Error('Secret room approach is unreachable.');
+    for (const position of path) grid[position.y][position.x].type = options.floorType;
+  }
+  return room;
 };
 
 // The surface room is concealed behind the south side of the squirrel's nest.
@@ -174,3 +211,14 @@ export const revealSecretRoom = (grid: Cell[][], room: SecretRoom): Cell[][] => 
 // The minimap uses this for tiles and every entity, even after discovery.
 export const isSecretRoomPosition = (grid: Cell[][], position: Position): boolean =>
   Boolean(grid[position.y]?.[position.x]?.isSecretRoom);
+
+// Replace secret geometry with ordinary terrain on the minimap. A terrain mask
+// avoids revealing a suspicious room-shaped blank area, even on the surface.
+export const getMinimapCell = (cell: Cell, depth: number): Cell => {
+  if (!cell.isSecretRoom) return cell;
+  return {
+    ...cell,
+    type: depth === 0 ? 'grass' : 'wall',
+    explored: depth === 0 ? true : cell.explored,
+  };
+};

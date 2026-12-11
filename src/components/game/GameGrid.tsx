@@ -274,6 +274,7 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
   };
 
   const getCellContent = (x: number, y: number) => {
+    if (grid[y][x].isSecretRoom && !grid[y][x].secretRevealed) return null;
     if (player.position.x === x && player.position.y === y) {
       return { type: 'player' as const, symbol: null, color: player.color, name: player.name, isBoss: false, monsterType: null, sprite: null };
     }
@@ -345,7 +346,12 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
       // --- GRID TILES ---
       if (!isInGrid) continue;
       
-      const cell = grid[y][x];
+      // Conceal the surface chamber as ordinary grass until the nest wall opens.
+      // Underground secret cells already have the exact ordinary wall type.
+      const actualCell = grid[y][x];
+      const cell = depth === 0 && actualCell.isSecretRoom && !actualCell.secretRevealed
+        ? { ...actualCell, type: 'grass' as const, explored: true, visible: true }
+        : actualCell;
       const content = getCellContent(x, y);
       
       const distanceFromPlayer = Math.sqrt(
