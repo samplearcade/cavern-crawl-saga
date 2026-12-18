@@ -17,7 +17,7 @@ interface DeathScreenProps {
   acornsEarned: number;
   meta: MetaProgression;
   newTip: string | null;
-  onRestart: () => void;
+  onRestart: (meta: MetaProgression) => void;
   onMetaUpdate: (meta: MetaProgression) => void;
 }
 
@@ -116,17 +116,18 @@ export const DeathScreen = ({
 
   return (
     <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-b from-stone-900 to-stone-950 rounded-2xl border-2 border-red-900/50 max-w-2xl w-full max-h-[90vh] overflow-hidden shadow-2xl shadow-red-900/20">
+      <div role="dialog" aria-modal="true" aria-label="Run results and upgrades" className="bg-gradient-to-b from-stone-900 to-stone-950 rounded-2xl border-2 border-red-900/50 max-w-2xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl shadow-red-900/20">
         {/* Header */}
-        <div className="bg-red-950/50 p-6 text-center border-b border-red-900/30">
+        <div className="bg-red-950/50 p-4 text-center border-b border-red-900/30 shrink-0">
           <div className="flex items-center justify-center gap-3 mb-2">
             <Skull className="w-10 h-10 text-red-500" />
-            <h1 className="text-4xl font-bold text-red-400 tracking-wide">YOU DIED</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold text-red-400 tracking-wide">YOU DIED</h1>
             <Skull className="w-10 h-10 text-red-500" />
           </div>
           <p className="text-stone-400 text-sm">But the forest remembers your courage...</p>
         </div>
         
+        <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Run Stats */}
         <div className="p-4 bg-stone-900/50 border-b border-stone-700/30">
           <div className="grid grid-cols-4 gap-4 text-center">
@@ -203,11 +204,12 @@ export const DeathScreen = ({
             </p>
           </div>
         )}
+        </div>
         
         {/* Actions */}
-        <div className="p-4 bg-stone-900/50 border-t border-stone-700/30">
+        <div className="p-4 bg-stone-900/50 border-t border-stone-700/30 shrink-0">
           <Button 
-            onClick={onRestart}
+            onClick={() => onRestart(localMeta)}
             className="w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-6 text-lg rounded-xl shadow-lg shadow-amber-900/30"
           >
             🌱 Begin New Run

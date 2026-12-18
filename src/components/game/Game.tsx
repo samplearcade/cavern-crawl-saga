@@ -24,6 +24,7 @@ import {
 import { generateItemDrop } from '@/utils/itemDatabase';
 import { 
   loadMetaProgression, 
+  saveMetaProgression,
   applyMetaUpgrades, 
   processRunEnd,
   getXPMultiplier,
@@ -848,7 +849,10 @@ export const Game = () => {
     }
   }, [gameState.gameOver, showDeathScreen, handleDeath]);
 
-  const handleRestart = () => {
+  const handleRestart = (latestMeta: MetaProgression) => {
+    // Use the shop's current upgrades, not a potentially older render's state.
+    setMetaProgression(latestMeta);
+    saveMetaProgression(latestMeta);
     // Reset run stats
     runStatsRef.current = {
       depthReached: 0,
@@ -864,7 +868,7 @@ export const Game = () => {
     
     // Create new player with meta upgrades applied
     const basePlayer = createInitialPlayer();
-    const player = applyMetaUpgrades(basePlayer, metaProgression);
+    const player = applyMetaUpgrades(basePlayer, latestMeta);
     // Start at depth 0 (surface)
     const { grid, secretRoom } = generateCave(0);
     
@@ -882,6 +886,15 @@ export const Game = () => {
       secretRoom,
     });
     setMessages([]);
+    setStatsOpen(false);
+    setInventoryOpen(false);
+    setCompanionsOpen(false);
+    setSpellEffect({ active: false, timestamp: 0 });
+    pressedKeysRef.current.clear();
+    if (moveIntervalRef.current !== null) {
+      clearTimeout(moveIntervalRef.current);
+      moveIntervalRef.current = null;
+    }
     setShowStatAllocation(false);
     setShowDeathScreen(false);
     setDeathStats(null);
@@ -889,7 +902,7 @@ export const Game = () => {
     setRescuableCompanions([]);
     setChests([generateSecretChest(secretRoom.chestPosition)]);
     toast.success('New adventure begins!', {
-      description: `Run #${metaProgression.totalRuns + 1}`,
+      description: `Run #${latestMeta.totalRuns + 1}`,
     });
   };
   
