@@ -47,7 +47,7 @@ import {
   getChestRarityName,
 } from '@/utils/chestLogic';
 import { CHEST_RARITY_COLORS } from '@/types/chest';
-import { revealSecretRoom } from '@/utils/secretRoomLogic';
+import { lockSecretRoom, revealSecretRoom } from '@/utils/secretRoomLogic';
 import { GameGrid } from './GameGrid';
 import { MessageLog } from './MessageLog';
 import { PlayerStats } from './PlayerStats';
@@ -207,7 +207,7 @@ export const Game = () => {
       // Only a movement attempt into this exact, ordinary-looking block opens it.
       const targetCell = prev.grid[newPos.y]?.[newPos.x];
       const room = prev.secretRoom;
-      if (targetCell?.isSecretWall && !room.revealed &&
+      if (targetCell?.isSecretWall && !room.revealed && !room.locked &&
           newPos.x === room.entrance.x && newPos.y === room.entrance.y &&
           (dx !== 0 || dy !== 0)) {
         const revealedGrid = revealSecretRoom(prev.grid, room);
@@ -222,7 +222,7 @@ export const Game = () => {
       }
 
       // Check if can move
-      if (!canMoveTo(newPos, prev.grid)) {
+      if (!canMoveTo(newPos, prev.grid, prev.player.position)) {
         // Still update direction even if can't move
         return {
           ...prev,
@@ -289,6 +289,7 @@ export const Game = () => {
           // Check for floor clear bonus
           let updatedGrid = prev.grid;
           let hiddenStairPos = prev.hiddenStairPos;
+          let secretRoom = prev.secretRoom;
           
           if (updatedMonsters.length === 0 && !prev.floorCleared) {
             const floorClearBonus = Math.floor(prev.initialMonsterCount * 5 * (1 + prev.depth * 0.2));
@@ -317,6 +318,13 @@ export const Game = () => {
               });
             }
           }
+
+          if (monster.isBoss) {
+            const locked = lockSecretRoom(updatedGrid, secretRoom);
+            updatedGrid = locked.grid;
+            secretRoom = locked.room;
+            addMessage('🔒 A hidden chamber seals with the boss\'s defeat.');
+          }
           
           // Gain XP and get updated player state
           const xpResult = gainXP(playerWithItem, totalXp);
@@ -337,6 +345,7 @@ export const Game = () => {
             turn: prev.turn + 1,
             floorCleared,
             hiddenStairPos,
+            secretRoom,
           };
         }
         
@@ -500,10 +509,10 @@ export const Game = () => {
         // Generate chest for this floor (very rare)
         const newChest = generateChest(newDepth, newLevelGrid, { x: 20, y: 20 });
         if (newChest) {
-          setChests([generateSecretChest(secretRoom.chestPosition), newChest]);
+          setChests([generateSecretChest(secretRoom.chestPosition, isBossFloor), newChest]);
           addMessage(`✨ Something glimmers in the darkness...`);
         } else {
-          setChests([generateSecretChest(secretRoom.chestPosition)]);
+          setChests([generateSecretChest(secretRoom.chestPosition, isBossFloor)]);
         }
         
         // Restore some mana when descending
@@ -598,7 +607,7 @@ export const Game = () => {
     const player = { ...gameState.player, position: { x: 20, y: 20 } };
     const visibleGrid = updateVisibility(newGrid, player.position, newDepth);
     const newChest = generateChest(newDepth, newGrid, player.position);
-    setChests([generateSecretChest(secretRoom.chestPosition), ...(newChest ? [newChest] : [])]);
+    setChests([generateSecretChest(secretRoom.chestPosition, isBossFloor), ...(newChest ? [newChest] : [])]);
     const newCompanion = generateRescuableCompanion(newDepth, newGrid, player.position);
     setRescuableCompanions(newCompanion ? [newCompanion] : []);
 
@@ -746,6 +755,7 @@ export const Game = () => {
 
       // Find killed monsters before filtering
       const killedMonsters = updatedMonsters.filter(m => m.hp <= 0);
+      const bossKilled = killedMonsters.some(m => m.isBoss);
       
       // Remove killed monsters
       updatedMonsters = updatedMonsters.filter(m => m.hp > 0);
@@ -776,6 +786,7 @@ export const Game = () => {
       // Award XP for kills
       let updatedGrid = prev.grid;
       let hiddenStairPos = prev.hiddenStairPos;
+      let secretRoom = prev.secretRoom;
       
       if (result.totalXp > 0) {
         // Check for floor clear bonus
@@ -789,7 +800,6 @@ export const Game = () => {
           });
           
           // Reveal hidden stairs on boss floors when boss is defeated
-          const bossKilled = killedMonsters.some(m => m.isBoss);
           if (prev.hiddenStairPos && bossKilled) {
             updatedGrid = prev.grid.map((row, y) =>
               row.map((cell, x) => {
@@ -816,8 +826,15 @@ export const Game = () => {
         }
       }
 
+      if (bossKilled) {
+        const locked = lockSecretRoom(updatedGrid, secretRoom);
+        updatedGrid = locked.grid;
+        secretRoom = locked.room;
+        addMessage('🔒 A hidden chamber seals with the boss\'s defeat.');
+      }
+
       // Move monsters after spell
-      const movedMonsters = moveMonsters(updatedMonsters, prev.player.position, prev.grid);
+      const movedMonsters = moveMonsters(updatedMonsters, prev.player.position, updatedGrid);
 
       return {
         ...prev,
@@ -827,6 +844,7 @@ export const Game = () => {
         turn: prev.turn + 1,
         floorCleared,
         hiddenStairPos,
+        secretRoom,
       };
     });
   }, [gameState.gameOver, gameState.depth, addMessage]);

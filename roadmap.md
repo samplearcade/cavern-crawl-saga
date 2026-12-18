@@ -8,3 +8,5 @@
 - [x] Guarantee rare-or-better equipment in each secret chest.
 - [x] Keep secret rooms and their contents off the minimap, including after discovery.
 - [x] Test generation, discovery, loot rarity, and the live entry flow.
+- [ ] Lock boss-floor secret rooms when the boss dies while allowing anyone inside to leave.
+- [ ] Make boss-floor secret chests golden or legendary and verify both combat paths.

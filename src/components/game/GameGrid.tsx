@@ -404,6 +404,8 @@ export const GameGrid = ({ gameState, spellEffect, rescuableCompanions = [], che
         let overlayBackground: string | null = null;
         let tileSymbol: string | null = null;
         let extraStyle: React.CSSProperties = {};
+
+        if (cell.secretLocked) tileSymbol = '🔒';
         
         if (cell.type === 'stairs') {
           tileBackground = `linear-gradient(135deg, hsl(38 85% 40%) 0%, hsl(42 90% 50%) 50%, hsl(38 85% 35%) 100%)`;

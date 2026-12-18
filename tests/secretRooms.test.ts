@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { generateCave, canMoveTo, updateVisibility } from '../src/utils/gameLogic';
 import { generateChestLoot, generateSecretChest } from '../src/utils/chestLogic';
-import { getMinimapCell, isSecretRoomPosition, revealSecretRoom } from '../src/utils/secretRoomLogic';
+import { getMinimapCell, isSecretRoomPosition, lockSecretRoom, revealSecretRoom } from '../src/utils/secretRoomLogic';
 import type { Cell, Position } from '../src/types/game';
 
 const key = (position: Position) => `${position.x},${position.y}`;

@@ -75,6 +75,7 @@ const writeSecretRoom = (
     cell.visible = false;
     cell.isSecretRoom = true;
     cell.secretRevealed = false;
+    cell.secretLocked = false;
     cell.isSecretWall = false;
   }
 
@@ -85,6 +86,7 @@ const writeSecretRoom = (
   entranceCell.isSecretWall = true;
   entranceCell.isSecretRoom = false;
   entranceCell.secretRevealed = false;
+  entranceCell.secretLocked = false;
 
   return {
     entrance: layout.entrance,
@@ -92,6 +94,7 @@ const writeSecretRoom = (
     wallPositions: layout.wallPositions,
     chestPosition: layout.chestPosition,
     revealed: false,
+    locked: false,
     wallType: options.wallType,
     floorType: options.floorType,
   };
@@ -182,6 +185,8 @@ export const placeSurfaceSecretRoom = (grid: Cell[][]): SecretRoom => {
 };
 
 export const revealSecretRoom = (grid: Cell[][], room: SecretRoom): Cell[][] => {
+  if (room.locked) return grid;
+
   const floorKeys = new Set([...room.floorPositions, room.entrance].map(keyOf));
   const wallKeys = new Set(room.wallPositions.map(keyOf));
 
@@ -206,6 +211,26 @@ export const revealSecretRoom = (grid: Cell[][], room: SecretRoom): Cell[][] => 
     }
     return cell;
   }));
+};
+
+// Boss death seals only the entrance. A player already inside may still cross
+// it to leave, but cannot go back into the chamber from that entrance tile.
+export const lockSecretRoom = (
+  grid: Cell[][],
+  room: SecretRoom,
+): { grid: Cell[][]; room: SecretRoom } => {
+  if (room.locked) return { grid, room };
+
+  const lockedGrid = grid.map((row, y) => row.map((cell, x) => {
+    if (x !== room.entrance.x || y !== room.entrance.y) return cell;
+    return {
+      ...cell,
+      isSecretWall: true,
+      secretLocked: true,
+    };
+  }));
+
+  return { grid: lockedGrid, room: { ...room, locked: true } };
 };
 
 // The minimap uses this for tiles and every entity, even after discovery.

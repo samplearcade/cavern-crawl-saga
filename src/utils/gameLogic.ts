@@ -952,11 +952,20 @@ export const updateVisibility = (grid: Cell[][], playerPos: Position, depth: num
   return newGrid;
 };
 
-export const canMoveTo = (position: Position, grid: Cell[][]): boolean => {
+export const canMoveTo = (position: Position, grid: Cell[][], fromPosition?: Position): boolean => {
   if (position.y < 0 || position.y >= GRID_SIZE || position.x < 0 || position.x >= GRID_SIZE) {
     return false;
   }
   const cell = grid[position.y][position.x];
+  const fromCell = fromPosition ? grid[fromPosition.y]?.[fromPosition.x] : undefined;
+
+  // Once a boss seals its secret room, nobody can enter from outside. Someone
+  // already inside can cross the entrance to leave, but cannot turn back in.
+  if (fromCell?.secretLocked && fromCell.isSecretWall && cell.isSecretRoom) return false;
+  if (cell.secretLocked) {
+    return Boolean(fromCell?.isSecretRoom && !fromCell.isSecretWall);
+  }
+
   if (cell.isSecretRoom && !cell.secretRevealed) return false;
   const cellType = cell.type;
   // Can move to floor, stairs, grass, nest, foliage, and cave_entrance (not wall, cave_wall, or nest_wall)

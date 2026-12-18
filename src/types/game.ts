@@ -53,6 +53,7 @@ export interface Cell {
   isSecretWall?: boolean; // The one ordinary-looking block that opens the room
   isSecretRoom?: boolean; // Always omitted from the minimap
   secretRevealed?: boolean;
+  secretLocked?: boolean; // Boss-floor entrance sealed after the boss dies
 }
 
 export interface SecretRoom {
@@ -61,6 +62,7 @@ export interface SecretRoom {
   wallPositions: Position[];
   chestPosition: Position;
   revealed: boolean;
+  locked: boolean;
   wallType: Extract<CellType, 'wall' | 'nest_wall'>;
   floorType: Extract<CellType, 'floor' | 'nest'>;
 }

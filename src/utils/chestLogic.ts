@@ -101,12 +101,14 @@ export const generateChest = (
 };
 
 // Every hidden room has a real chest with guaranteed rare-or-better equipment.
-export const generateSecretChest = (position: Position): Chest => {
+// Boss floors upgrade the chest to golden or legendary, never a lower tier.
+export const generateSecretChest = (position: Position, isBossFloor: boolean = false): Chest => {
+  const rarity: ChestRarity = isBossFloor && Math.random() < 0.25 ? 'legendary' : 'golden';
   return {
     id: `secret_${generateChestId()}`,
     position: { ...position },
-    rarity: 'golden',
-    icon: '✨',
+    rarity,
+    icon: rarity === 'legendary' ? '👑' : '✨',
     isMimic: false,
     opened: false,
     lootRarityBonus: 3,
